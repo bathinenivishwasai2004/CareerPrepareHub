@@ -13,7 +13,7 @@ export const handleSubmissionJob = async (job) => {
       jobId: String(job.id),
       finalStatus: result?.status,
     });
-    return result;
+    return { status: result.status };
   } catch (error) {
     logger.error({
       message: 'Submission job failed',

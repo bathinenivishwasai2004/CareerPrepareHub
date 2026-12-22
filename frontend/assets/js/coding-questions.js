@@ -54,9 +54,6 @@ const CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY = 'careerprephub-current-question-s
 const EDITOR_TIMER_STORAGE_KEY = 'careerprephub-editor-timer';
 const DEFAULT_EDITOR_TIMER_SECONDS = 30 * 60;
 
-// ── Source ID bounds (must match backend validation) ──────────────────────────
-const SOURCE_ID_MIN = 358;
-const SOURCE_ID_MAX = 447;
 
 
 function buildMissingRouteMessage(routePath, actionLabel) {
@@ -523,8 +520,8 @@ function wireTimerControls() {
 }
 
 function getQuestionSourceLabel(question, index = currentQuestionIndex, total = getVisibleQuestions().length) {
-  if (!question || index < 0 || !total) return 'Source ID: --';
-  return `Source ID: ${index + 1} / ${total}`;
+  if (!question || index < 0 || !total) return 'Question —';
+  return `Question ${index + 1} / ${total}`;
 }
 
 function updateNextAfterSubmitVisibility(show = false) {
@@ -538,7 +535,7 @@ const languageConfig = {
     label: 'Python',
     monaco: 'python',
     template: `class Solution:
-    def solve(self):
+    def solve(self, input):
         # Write your solution here
         return None
 `,
@@ -591,7 +588,6 @@ public:
   return null;
 }
 
-console.log(solve(''));
 `,
   },
 };
@@ -1034,7 +1030,7 @@ function renderEmptyQuestionState(message) {
   problemSampleOutput.textContent = '--';
   problemExplanation.textContent = 'Explanation will appear here when available.';
   problemHints.innerHTML = '<li>No hints available.</li>';
-  activeQuestionStatus.textContent = 'Source ID: --';
+  activeQuestionStatus.textContent = 'Question —';
   currentQuestionIndex = -1;
   selectedQuestion = null;
   clearPersistedQuestionSelection();
@@ -1061,6 +1057,25 @@ function buildQueryString() {
   }
 
   return params;
+}
+
+async function resolveVerdict(response, body) {
+  let result = body?.data;
+  if (response.status === 202) {
+    if (!result?.submissionId) throw new Error('Missing submission ID');
+    const url = API_BASE_URL + '/submissions/' + encodeURIComponent(result.submissionId);
+    const deadline = Date.now() + 120000;
+    do {
+      if (Date.now() >= deadline) throw new Error('Still waiting for the judge. Please check the worker.');
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      const poll = await fetch(url, { headers: getAuthHeaders(), cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      const payload = await poll.json();
+      if (!poll.ok) throw new Error(payload.message || 'Could not retrieve submission');
+      result = payload.data;
+    } while (['QUEUED', 'RUNNING'].includes(result?.status));
+  }
+  if (!result?.status) throw new Error('Missing judge verdict');
+  return result;
 }
 
 async function fetchCodingPages(baseParams) {
@@ -1118,14 +1133,16 @@ async function applyFilters() {
       const preferred = allQuestions[resolvedIndex];
 
       if (preferred) {
-        currentQuestionIndex = resolvedIndex;
         const fullQuestion = await fetchQuestionDetails(preferred._id);
+        if (requestId !== activeRequestId) return;
+        currentQuestionIndex = resolvedIndex;
         renderProblemDetails(fullQuestion);
       }
     } else {
       renderEmptyQuestionState('No questions match the selected filters.');
     }
   } catch (error) {
+    if (requestId !== activeRequestId) return;
     console.error(error);
     resultsMeta.textContent = 'Unable to load questions right now.';
     renderEmptyQuestionState('Could not fetch coding questions from API. Please verify backend server and database.');
@@ -1151,41 +1168,15 @@ async function loadQuestionByIndex(index) {
 
   const nextQuestion = questions[safeIndex];
 
-  // ── Source ID bounds validation ───────────────────────────────────────────
-  // Guard against corrupted data; sourceId must be within the valid range.
-  // Questions with no sourceId (null/undefined) are allowed through.
-  const sid = nextQuestion.sourceId;
-  if (sid != null) {
-    if (sid > SOURCE_ID_MAX) {
-      console.error(`[CareerPrepHub] Question sourceId ${sid} exceeds max ${SOURCE_ID_MAX}. Skipping.`);
-      setExecutionState({
-        status: 'Data Error',
-        result: `Question ID ${sid} is out of range (max: ${SOURCE_ID_MAX}). Contact support.`,
-        console: `sourceId overflow detected: ${sid} > ${SOURCE_ID_MAX}`,
-        tone: 'error',
-      });
-      return;
-    }
-    if (sid < SOURCE_ID_MIN) {
-      console.error(`[CareerPrepHub] Question sourceId ${sid} is below min ${SOURCE_ID_MIN}. Skipping.`);
-      setExecutionState({
-        status: 'Data Error',
-        result: `Question ID ${sid} is out of range (min: ${SOURCE_ID_MIN}). Contact support.`,
-        console: `sourceId underflow detected: ${sid} < ${SOURCE_ID_MIN}`,
-        tone: 'error',
-      });
-      return;
-    }
-  }
-
-  syncCurrentQuestionSelection(nextQuestion, safeIndex);
-  activeQuestionStatus.textContent = `Source ID: ${safeIndex + 1} / ${questions.length}`;
-  updateNextAfterSubmitVisibility(false);
+  const requestId = ++activeRequestId;
 
   try {
     const fullQuestion = await fetchQuestionDetails(nextQuestion._id);
+    if (requestId !== activeRequestId) return;
+    currentQuestionIndex = safeIndex;
     renderProblemDetails(fullQuestion);
   } catch (error) {
+    if (requestId !== activeRequestId) return;
     console.error(error);
     setExecutionState({
       status: 'Load Failed',
@@ -1257,13 +1248,14 @@ async function executeRunRequest() {
       throw new Error(data?.message || 'Run failed.');
     }
 
-    const resultBlock = data?.data || data || {};
+    const resultBlock = await resolveVerdict(response, data);
+    if (selectedQuestion?._id !== payload.problemId) return;
     
     // Check if status is a failure status
     const isError = ['Runtime Error', 'Compilation Error', 'Time Limit Exceeded', 'System Error'].includes(resultBlock.status);
 
     const firstTest = (resultBlock.perTestResults && resultBlock.perTestResults.length > 0) ? resultBlock.perTestResults[0] : {};
-    const finalStdout = firstTest.stdout || resultBlock.stdout || '--';
+    const finalStdout = firstTest.stdout ?? resultBlock.stdout ?? '--';
     const finalStderr = firstTest.stderr || resultBlock.stderr || resultBlock.compileError || resultBlock.runtimeError || '';
 
     setExecutionState({
@@ -1347,8 +1339,9 @@ async function executeSubmitRequest() {
       throw new Error(data?.message || 'Submission failed.');
     }
 
-    const resultBlock = data?.data || data || {};
-    const status = resultBlock.status || 'Accepted';
+    const resultBlock = await resolveVerdict(response, data);
+    if (selectedQuestion?._id !== payload.problemId) return;
+    const status = resultBlock.status;
     const isAccepted = status.toLowerCase() === 'accepted';
     
     let inputStr = isAccepted ? 'Hidden test cases executed on server.' : '';

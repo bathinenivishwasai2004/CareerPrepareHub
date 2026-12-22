@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { spawn } from 'child_process';
 
 import { env } from '../../../config/env.js';
@@ -15,7 +16,7 @@ const trimOutput = (value = '', maxSize = 64 * 1024) => {
   return `${value.slice(0, maxSize)}\n\n[output truncated]`;
 };
 
-export const runInDocker = ({ language, workspacePath, compileCommand = '', runCommand, timeoutMs = env.judgeTimeoutMs }) => new Promise((resolve) => {
+export const runInDocker = ({ language, sourcePath, fileName, compileCommand = '', runCommand, timeoutMs = env.judgeTimeoutMs }) => new Promise((resolve) => {
   const image = imageByLanguage[language];
   if (!image) {
     resolve({ code: 1, stdout: '', stderr: `No Docker image configured for language: ${language}`, durationMs: 0, timedOut: false, memoryMb: 0 });
@@ -23,9 +24,17 @@ export const runInDocker = ({ language, workspacePath, compileCommand = '', runC
   }
 
   const startedAt = Date.now();
-  const shellCommand = [compileCommand, runCommand].filter(Boolean).join(' && ');
+  const name = 'judge-' + randomUUID();
+  // Keep compilation and container startup out of the solution's time budget.
+  const timed = (command, ms) => `timeout -k 1s ${ms / 1000}s ${command}`;
+  const compileMs = compileCommand ? env.judgeCompileTimeoutMs : 0;
+  const shellCommand = [
+    'cp /source/* .',
+    compileCommand && timed(compileCommand, compileMs),
+    timed(runCommand, timeoutMs),
+  ].filter(Boolean).join(' && ');
   const args = [
-    'run', '--rm',
+    'run', '--rm', '--name', name, '--pull', 'never',
     '--network', 'none',
     '--cpus', env.judgeCpuCount,
     '--memory', `${env.judgeMemoryMb}m`,
@@ -35,7 +44,8 @@ export const runInDocker = ({ language, workspacePath, compileCommand = '', runC
     '--cap-drop', 'ALL',
     '--security-opt', 'no-new-privileges',
     '--user', '10001:10001',
-    '-v', `${workspacePath}:/workspace:rw`,
+    '-v', `${sourcePath}:/source/${fileName}:ro`,
+    '--tmpfs', `/workspace:rw,exec,nosuid,size=${env.judgeTmpFsMb}m,mode=1777`,
     '-w', '/workspace',
     image,
     'sh', '-lc', `${shellCommand}`,
@@ -67,28 +77,29 @@ export const runInDocker = ({ language, workspacePath, compileCommand = '', runC
   const timer = setTimeout(() => {
     timedOut = true;
     child.kill('SIGKILL');
-  }, timeoutMs);
+    spawn('docker', ['rm', '-f', name], { windowsHide: true, stdio: 'ignore' }).on('error', () => {});
+  }, compileMs + timeoutMs + 5000);
 
   child.stdout.on('data', (chunk) => {
-    stdout += chunk.toString();
+    if (stdout.length < 65536) stdout += chunk.toString();
   });
 
   child.stderr.on('data', (chunk) => {
-    stderr += chunk.toString();
+    if (stderr.length < 65536) stderr += chunk.toString();
   });
 
   child.on('error', (error) => {
-    finalize({ code: 1, stdout, stderr: `${stderr}${stderr ? '\n' : ''}${error.message}`, timedOut: false });
+    finalize({ infrastructureError: true, code: 1, stdout, stderr: `${stderr}${stderr ? '\n' : ''}${error.message}`, timedOut: false });
   });
 
   child.on('close', (code) => {
-    if (timedOut) {
+    if (timedOut || code === 124) {
       finalize({ code: 124, stdout, stderr: `${stderr}${stderr ? '\n' : ''}Execution timed out after ${timeoutMs}ms.`, timedOut: true });
       return;
     }
 
     const memoryMatch = stderr.match(/Maximum resident set size \(kbytes\):\s*(\d+)/i);
     const memoryMb = memoryMatch ? Number.parseInt(memoryMatch[1], 10) / 1024 : 0;
-    finalize({ code: code ?? 1, stdout, stderr, timedOut: false, memoryMb });
+    finalize({ infrastructureError: code === 125, code: code ?? 1, stdout, stderr, timedOut: false, memoryMb });
   });
 });

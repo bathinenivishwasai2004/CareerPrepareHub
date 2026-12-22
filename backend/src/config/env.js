@@ -34,14 +34,14 @@ export const env = Object.freeze({
   judgeQueueName: process.env.JUDGE_QUEUE_NAME || 'submission-judge',
   judgeWorkerConcurrency: Number(process.env.JUDGE_WORKER_CONCURRENCY || 2),
   judgeTimeoutMs: Number(process.env.JUDGE_TIMEOUT_MS || 5000),
+  judgeCompileTimeoutMs: Number(process.env.JUDGE_COMPILE_TIMEOUT_MS || 20000),
   judgeMemoryMb: Number(process.env.JUDGE_MEMORY_MB || 256),
   judgeCpuCount: String(process.env.JUDGE_CPU_COUNT || '1'),
   judgeTmpFsMb: Number(process.env.JUDGE_TMPFS_MB || 64),
-  judgeImageJava: process.env.JUDGE_IMAGE_JAVA || 'careerprephub/judge-java:latest',
-  judgeImagePython: process.env.JUDGE_IMAGE_PYTHON || 'careerprephub/judge-python:latest',
-  judgeImageCpp: process.env.JUDGE_IMAGE_CPP || 'careerprephub/judge-cpp:latest',
-  judgeImageJavascript: process.env.JUDGE_IMAGE_JAVASCRIPT || 'careerprephub/judge-javascript:latest',
-  judgeUseDocker: (process.env.JUDGE_USE_DOCKER || 'false').toLowerCase() === 'true',
+  judgeImageJava: process.env.JUDGE_IMAGE_JAVA || 'eclipse-temurin:21-jdk',
+  judgeImagePython: process.env.JUDGE_IMAGE_PYTHON || 'python:3.12-slim',
+  judgeImageCpp: process.env.JUDGE_IMAGE_CPP || 'gcc:14',
+  judgeImageJavascript: process.env.JUDGE_IMAGE_JAVASCRIPT || 'node:22-slim',
 });
 
 const requiredVars = ['mongoUri', 'jwtSecret'];

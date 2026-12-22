@@ -108,7 +108,7 @@ const splitAssignments = (line) => {
 };
 
 export const parseAssignmentInput = (rawInput = '') => {
-  const result = {};
+  const result = Object.create(null);
 
   // First split by newlines, then split each line by top-level commas
   const lines = String(rawInput || '')
@@ -122,8 +122,11 @@ export const parseAssignmentInput = (rawInput = '') => {
   }
 
   for (const assignment of allAssignments) {
-    const separatorIndex = assignment.indexOf('=');
-    if (separatorIndex < 0) continue;
+    const separatorIndex = /^\w+\s*=/.test(assignment) ? assignment.indexOf('=') : -1;
+    if (separatorIndex < 0) {
+      result['$' + Object.keys(result).length] = parseLiteral(assignment).value;
+      continue;
+    }
     const key = assignment.slice(0, separatorIndex).trim();
     const rawValue = assignment.slice(separatorIndex + 1).trim();
     result[key] = parseLiteral(rawValue).value;

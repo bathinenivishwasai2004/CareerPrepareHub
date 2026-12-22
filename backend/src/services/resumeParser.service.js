@@ -12,7 +12,7 @@ import logger from '../logger/index.js';
 
 // pdf-parse is a CommonJS module — use createRequire to import in ESM context
 const require = createRequire(import.meta.url);
-const pdfParse = require('pdf-parse');
+const pdfParse = require('pdf-parse/lib/pdf-parse.js');
 
 const MAX_PDF_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB
 

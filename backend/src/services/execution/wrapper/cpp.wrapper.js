@@ -27,6 +27,7 @@ export const buildCppWrapper = ({ userCode, metadata, inputValues }) => {
   }).join('\n');
 
   const args = (metadata.parameters || []).map((parameter) => parameter.name).join(', ');
+  const call = (metadata.freeFunction ? '' : 'solution.') + metadata.methodName + '(' + args + ')';
   return {
     language: 'cpp',
     fileName: 'main.cpp',
@@ -39,12 +40,12 @@ ${userCode}
 template <typename T>
 string formatOutput(const T& value) {
   std::ostringstream oss;
-  oss << value;
+  oss << boolalpha << value;
   return oss.str();
 }
 
 template <typename T>
-string formatVector(const vector<T>& values) {
+string formatOutput(const vector<T>& values) {
   string result = "[";
   for (size_t i = 0; i < values.size(); ++i) {
     if (i) result += ", ";
@@ -56,18 +57,8 @@ string formatVector(const vector<T>& values) {
 
 int main() {
 ${parameterStatements}
-    ${metadata.entryClass || 'Solution'} solution;
-${metadata.returnType === 'void' ? `    solution.${metadata.methodName}(${args});
-    cout << "";` : `    auto result = solution.${metadata.methodName}(${args});
-    if constexpr (std::is_same_v<decltype(result), vector<int>>) cout << formatVector(result);
-    else if constexpr (std::is_same_v<decltype(result), vector<vector<int>>>) {
-      cout << "[";
-      for (size_t i = 0; i < result.size(); ++i) {
-        if (i) cout << ", ";
-        cout << formatVector(result[i]);
-      }
-      cout << "]";
-    } else cout << formatOutput(result);`}
+    ${metadata.freeFunction ? '' : (metadata.entryClass || 'Solution') + ' solution;'}
+    ${metadata.returnType === 'void' ? call : 'cout << formatOutput(' + call + ')'};
     return 0;
 }`,
     compile: 'g++ main.cpp -O2 -std=c++17 -o main',

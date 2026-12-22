@@ -3,22 +3,19 @@ import { promises as fs } from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { env } from '../../config/env.js';
 import CodingQuestion from '../../models/codingQuestion.model.js';
 import Progress from '../../models/progress.model.js';
 import Submission from '../../models/submission.model.js';
+import { ApiError } from '../../middleware/error.middleware.js';
 import logger from '../../logger/index.js';
 import { compareOutputs } from './comparator/index.js';
 import { resolveParameterValues } from './parser/index.js';
 import { runInDocker } from './sandbox/dockerRunner.js';
-import { runLocally } from './sandbox/localRunner.js';
 import { buildCppWrapper } from './wrapper/cpp.wrapper.js';
 import { buildJavaWrapper } from './wrapper/java.wrapper.js';
 import { buildJavascriptWrapper } from './wrapper/javascript.wrapper.js';
 import { buildPythonWrapper } from './wrapper/python.wrapper.js';
 
-/** Pick execution backend based on JUDGE_USE_DOCKER env var */
-const executeInSandbox = env.judgeUseDocker ? runInDocker : runLocally;
 
 const wrapperBuilders = {
   java: buildJavaWrapper,
@@ -30,7 +27,7 @@ const wrapperBuilders = {
 
 const methodRegexByLanguage = {
   java: /class\s+(\w+)[\s\S]*?public\s+(?:static\s+)?([\w<>\[\]]+)\s+(?!main\b)(\w+)\s*\(([^)]*)\)/m,
-  python: /def\s+(\w+)\s*\(([^)]*)\):/m,
+  python: /def\s+(\w+)\s*\(([^)]*)\)\s*(?:->[^:]+)?:/m,
   javascript: /(?:var|let|const)\s+(\w+)\s*=\s*function\s*\(([^)]*)\)|function\s+(\w+)\s*\(([^)]*)\)|(?:class\s+\w+[\s\S]*?)?(\w+)\s*\(([^)]*)\)\s*\{/m,
   c: /([\w:<>\[\]]+)\s+(\w+)\s*\(([^)]*)\)\s*\{/m,
   cpp: /([\w:<>\[\]]+)\s+(\w+)\s*\(([^)]*)\)\s*\{/m,
@@ -50,10 +47,10 @@ const parseParameters = (rawParams = '') => String(rawParams)
       if (lowered === 'head' || lowered === 'list') guessedType = 'ListNode';
       return { name: cleanName, type: guessedType };
     }
-    return { type: match[1].trim(), name: match[2].trim() };
+    return { type: match[1].trim().replace(/&$/, '').trim(), name: match[2].trim() };
   });
 
-const detectExecutionProfile = ({ language, sourceCode }) => {
+export const detectExecutionProfile = ({ language, sourceCode }) => {
   const code = String(sourceCode || '');
   
   if (language === 'java' || language === 'c' || language === 'cpp') {
@@ -115,7 +112,8 @@ const detectExecutionProfile = ({ language, sourceCode }) => {
       entryClass: 'Solution',
       methodName,
       returnType: returnType || 'object',
-      parameters: parseParameters(rawParams),
+      parameters: parseParameters(rawParams.replace(/&\s*/g, ' ')),
+      freeFunction: language === 'c' || !/class\s+Solution\b/.test(code),
       comparator: { mode: 'ignore_whitespace' },
     };
   }
@@ -141,12 +139,12 @@ const detectExecutionProfile = ({ language, sourceCode }) => {
       returnType: 'object',
       parameters: String(rawParams)
         .split(',')
-        .map((item) => item.trim())
+        .map((item) => item.split(/[:=]/)[0].trim())
         .filter((item) => item && item !== 'self')
         .map((name) => {
-          let guessedType = 'String';
+          let guessedType = 'dynamic';
           const lowered = name.toLowerCase();
-          if (lowered === 'root' || lowered === 'p' || lowered === 'q' || lowered.includes('tree')) guessedType = 'TreeNode';
+          if (lowered === 'root' || (['p', 'q'].includes(lowered) && /\broot\b/.test(rawParams)) || lowered.includes('tree')) guessedType = 'TreeNode';
           if (lowered === 'head' || lowered === 'list') guessedType = 'ListNode';
           return { name, type: guessedType };
         }),
@@ -188,11 +186,6 @@ const buildRunCases = ({ submission, question }) => {
     throw new Error('No test cases configured for this problem. Please contact support.');
   }
 
-  // Validate ID bounds — guard against corrupted sourceId data (>447)
-  if (question?.sourceId != null && question.sourceId > 447) {
-    throw new Error(`Invalid question sourceId ${question.sourceId}: exceeds maximum allowed value of 447.`);
-  }
-
   // Return all cases; visible ones first, hidden ones last, for deterministic ordering
   const visibleCases = allCases.filter((tc) => !tc.isHidden);
   const hiddenCases  = allCases.filter((tc) =>  tc.isHidden);
@@ -219,7 +212,7 @@ const finalizeSubmission = async (submission, payload) => {
   await submission.save();
 
   // ── Sync User Coding Progress Document ────────────────────────────
-  if (submission.userId && submission.problemId && submission.mode === 'submit') {
+  if (payload.status !== 'System Error' && submission.userId && submission.problemId && submission.mode === 'submit') {
     try {
       const isAccepted = payload.status === 'Accepted';
       const updateDoc = {
@@ -250,6 +243,18 @@ const finalizeSubmission = async (submission, payload) => {
 };
 
 export const judgeSubmissionById = async (submissionId) => {
+  try {
+    return await executeSubmission(submissionId);
+  } catch (error) {
+    logger.error({ message: 'Judging failed', submissionId, error: error.message });
+    return Submission.findByIdAndUpdate(submissionId, {
+      status: 'System Error', finishedAt: new Date(),
+      runtimeError: 'Unable to judge this submission. Check your function signature and try again.',
+    }, { new: true });
+  }
+};
+
+const executeSubmission = async (submissionId) => {
   const submission = await Submission.findById(submissionId);
   if (!submission) {
     throw new Error(`Submission not found: ${submissionId}`);
@@ -310,11 +315,14 @@ export const judgeSubmissionById = async (submissionId) => {
         inputValues,
       });
 
-      await fs.writeFile(path.join(workspace, wrapper.fileName), wrapper.sourceCode, 'utf8');
+      const sourcePath = path.join(workspace, wrapper.fileName);
+      await fs.writeFile(sourcePath, wrapper.sourceCode, 'utf8');
+      await fs.chmod(sourcePath, 0o644);
 
-      const runResult = await executeInSandbox({
+      const runResult = await runInDocker({
         language: submission.language,
-        workspacePath: workspace,
+        sourcePath,
+        fileName: wrapper.fileName,
         compileCommand: wrapper.compile,
         runCommand: wrapper.run,
       });
@@ -322,6 +330,9 @@ export const judgeSubmissionById = async (submissionId) => {
       totalRuntimeMs += runResult.durationMs || 0;
       peakMemoryMb = Math.max(peakMemoryMb, runResult.memoryMb || 0);
 
+      if (runResult.infrastructureError) {
+        return finalizeSubmission(submission, { status: 'System Error', runtimeError: 'Judge container unavailable.' });
+      }
       if (runResult.code !== 0) {
         const status = runResult.timedOut
           ? 'Time Limit Exceeded'
@@ -346,8 +357,8 @@ export const judgeSubmissionById = async (submissionId) => {
           memoryMb: peakMemoryMb,
           stdout: isHiddenCase ? '' : runResult.stdout,
           stderr: isHiddenCase ? '' : runResult.stderr,
-          compileError: status === 'Compilation Error' ? runResult.stderr : '',
-          runtimeError: status === 'Runtime Error' || status === 'Time Limit Exceeded' ? runResult.stderr : '',
+          compileError: !isHiddenCase && status === 'Compilation Error' ? runResult.stderr : '',
+          runtimeError: !isHiddenCase && (status === 'Runtime Error' || status === 'Time Limit Exceeded') ? runResult.stderr : '',
           perTestResults,
           failedTestCase: {
             index: index + 1,
@@ -429,6 +440,9 @@ export const judgeSubmissionById = async (submissionId) => {
 };
 
 export const buildSubmissionPayload = async ({ userId = null, problemId = null, language, sourceCode, mode, customInput = '' }) => {
+  if (!Object.hasOwn(wrapperBuilders, language)) {
+    throw new ApiError('Unsupported programming language', 400, 'INVALID_LANGUAGE');
+  }
   const submission = await Submission.create({
     userId,
     problemId,

@@ -64,7 +64,7 @@ export const validatePDFFile = (file) => {
   }
   if (file.size > MAX_PDF_SIZE_BYTES) {
     throw new ApiError(
-      'PDF file is too large. Maximum allowed size is 5 MB.',
+      'PDF file is too large. Maximum allowed size is 4 MB.',
       400,
       'FILE_TOO_LARGE',
     );

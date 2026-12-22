@@ -51,6 +51,7 @@ const corsOptions = {
 
 app.use(
   helmet({
+    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
@@ -120,7 +121,7 @@ app.use((err, _req, res, next) => {
   if (err && err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({
       success: false,
-      message: 'PDF file is too large. Maximum allowed size is 5 MB.',
+      message: 'PDF file is too large. Maximum allowed size is 4 MB.',
       code: 'FILE_TOO_LARGE',
     });
   }

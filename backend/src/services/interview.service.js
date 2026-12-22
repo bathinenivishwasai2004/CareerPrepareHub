@@ -244,7 +244,9 @@ export const submitMessage = async (userId, sessionId, { answer }) => {
     );
   }
 
-  if (session.currentQuestionNumber >= session.questionLimit) {
+  if (session.currentQuestionNumber >= session.questionLimit && await InterviewMessage.exists({
+    sessionId: session._id, role: 'candidate', questionNumber: session.questionLimit,
+  })) {
     throw new ApiError(
       'This interview has reached its question limit. Please end the interview.',
       409,
@@ -312,7 +314,7 @@ export const submitMessage = async (userId, sessionId, { answer }) => {
     evaluation: aiResult.evaluation,
   });
 
-  const isLastQuestion = nextQuestionNumber >= session.questionLimit;
+  const isLastQuestion = session.currentQuestionNumber >= session.questionLimit;
 
   let nextMessage = null;
   if (!isLastQuestion) {
@@ -346,7 +348,7 @@ export const submitMessage = async (userId, sessionId, { answer }) => {
       topic: aiResult.topic,
       difficulty: aiResult.difficulty,
     },
-    currentQuestionNumber: nextQuestionNumber,
+    currentQuestionNumber: isLastQuestion ? session.currentQuestionNumber : nextQuestionNumber,
     isInterviewComplete: isLastQuestion,
     questionLimit: session.questionLimit,
   };

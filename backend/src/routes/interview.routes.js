@@ -8,7 +8,7 @@
  *
  * SECURITY:
  * - multer stores files in memory (buffer) — never written to disk.
- * - File size limited to 5 MB.
+ * - File size limited to 4 MB.
  * - Only PDF mime type is accepted.
  * - userId always comes from req.user.id (JWT), never from client body.
  */

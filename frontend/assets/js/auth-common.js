@@ -29,17 +29,16 @@ const AUTH_API_BASE_URL = (() => {
   const { protocol, hostname, port } = window.location;
   const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
 
-  if (!isLocal) {
-    // Production (Vercel) → Render backend
+  if (hostname === 'career-prepare-hub.vercel.app') {
     return 'https://careerpreparehub.onrender.com/api';
   }
 
-  if (port && port !== '5000') {
+  if (isLocal && port && port !== '5000') {
     // Local dev on another port (e.g. Live Server :5500) → proxy to Express
     return `${protocol}//${hostname}:5000/api`;
   }
 
-  // Local dev served by Express on :5000
+  // Express, root deployment, or frontend deployment with an API proxy.
   return '/api';
 })();
 window.API_BASE_URL = AUTH_API_BASE_URL;
@@ -111,15 +110,11 @@ const renderGoogleSignIn = ({ mountId, onCredential, onError }) => {
       return;
     }
 
-    const callbackUrl = AUTH_API_BASE_URL.startsWith('http')
-      ? `${AUTH_API_BASE_URL}/auth/google/callback`
-      : `${window.location.origin}${AUTH_API_BASE_URL}/auth/google/callback`;
-
     try {
       window.google.accounts.id.initialize({
         client_id: clientId,
-        login_uri: callbackUrl,
-        ux_mode: 'redirect',
+        callback: onCredential,
+        ux_mode: 'popup',
         auto_select: false,
       });
 

@@ -27,7 +27,7 @@ import { ApiError } from '../middleware/error.middleware.js';
 let _genAI = null;
 
 const getGenAI = () => {
-  const apiKey = (process.env.GEMINI_API_KEY || env.geminiApiKey || process.env.OPENAI_API_KEY || env.openaiApiKey || '').trim();
+  const apiKey = (process.env.GEMINI_API_KEY || env.geminiApiKey || '').trim();
   if (!apiKey || apiKey === 'your_openai_api_key_here' || apiKey === 'your_gemini_api_key_here') {
     throw new ApiError(
       'Gemini API key is not configured. Please add GEMINI_API_KEY to backend/.env',
@@ -215,7 +215,7 @@ export const generateNextQuestion = async ({
 
   try {
     const model = genAI.getGenerativeModel({
-      model: 'gemini-3.5-flash',
+      model: env.geminiModel,
       generationConfig: { responseMimeType: 'application/json' },
     });
 
@@ -226,7 +226,7 @@ export const generateNextQuestion = async ({
     try {
       parsed = JSON.parse(rawContent);
     } catch {
-      logger.error(`AI interview: failed to parse Gemini JSON response: ${rawContent}`);
+      logger.error('AI interview: invalid question JSON');
       throw new ApiError(
         'We had trouble generating the next interview question. Please try again.',
         502,
@@ -254,12 +254,12 @@ export const generateNextQuestion = async ({
   } catch (err) {
     if (err instanceof ApiError) throw err;
 
-    logger.error(`AI interview: Gemini API error: ${err.message}`);
+    logger.error('AI interview: Gemini request failed');
 
     if (err.message?.includes('API_KEY_INVALID') || err.message?.includes('API key')) {
       throw new ApiError(
-        'Invalid Gemini API key. Please verify GEMINI_API_KEY in backend/.env',
-        401,
+        'The interview service is temporarily unavailable.',
+        503,
         'GEMINI_INVALID_KEY',
       );
     }
@@ -273,7 +273,7 @@ export const generateNextQuestion = async ({
     }
 
     throw new ApiError(
-      `Gemini Error: ${err.message || 'We had trouble generating the next interview question.'}`,
+      'We had trouble generating the next interview question. Please retry.',
       502,
       'GEMINI_API_ERROR',
     );
@@ -387,7 +387,7 @@ Respond ONLY with valid JSON (no markdown fences, no extra text):
 
   try {
     const model = genAI.getGenerativeModel({
-      model: 'gemini-3.5-flash',
+      model: env.geminiModel,
       generationConfig: { responseMimeType: 'application/json' },
     });
 
@@ -395,8 +395,11 @@ Respond ONLY with valid JSON (no markdown fences, no extra text):
     const rawContent = result.response.text() || '{}';
     const parsed = JSON.parse(rawContent);
 
+    if (!Number.isFinite(parsed?.overallScore) || parsed.overallScore < 0 || parsed.overallScore > 100) {
+      throw new Error('Invalid report score');
+    }
     return {
-      overallScore: Number(parsed.overallScore) || 0,
+      overallScore: parsed.overallScore,
       technicalScore: Number(parsed.technicalScore) || 0,
       communicationScore: Number(parsed.communicationScore) || 0,
       dimensions: parsed.dimensions || {},
@@ -409,21 +412,8 @@ Respond ONLY with valid JSON (no markdown fences, no extra text):
       recommendedTopics: parsed.recommendedTopics || [],
       summary: parsed.summary || '',
     };
-  } catch (err) {
-    logger.error(`AI interview: report generation error: ${err.message}`);
-    return {
-      overallScore: 0,
-      technicalScore: 0,
-      communicationScore: 0,
-      dimensions: {},
-      communicationDimensions: {},
-      topicPerformance: [],
-      projectPerformance: [],
-      strengths: [],
-      weaknesses: [],
-      communicationImprovements: [],
-      recommendedTopics: selectedTopics,
-      summary: 'Report generation encountered an error. Please review your conversation above.',
-    };
+  } catch {
+    logger.error('AI interview: report generation failed');
+    throw new ApiError('Report unavailable. Your answers are saved. Please retry.', 502, 'REPORT_UNAVAILABLE');
   }
 };

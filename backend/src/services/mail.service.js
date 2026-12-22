@@ -1,6 +1,7 @@
 import createMailerTransport from '../config/mailer.js';
 import { env } from '../config/env.js';
 import logger from '../logger/index.js';
+import { ApiError } from '../middleware/error.middleware.js';
 
 const hasMailerConfig = () => Boolean(env.emailUser && env.emailPass);
 
@@ -13,15 +14,17 @@ const buildTransporter = () => {
 };
 
 export const sendOtpEmail = async ({ to, otp, subject = 'Your OTP Code' }) => {
-  const transporter = buildTransporter();
+  const transporter = env.brevoApiKey ? null : buildTransporter();
 
-  if (!transporter) {
-    logger.info(`[MAIL_STUB] OTP email skipped (no Gmail credentials). Recipient: ${to}, OTP: ${otp}`);
+  if (!transporter && !env.brevoApiKey) {
+    if (env.nodeEnv !== 'development' || process.env.VERCEL) {
+      throw new ApiError('Email delivery is not configured', 503, 'MAIL_UNAVAILABLE');
+    }
+    logger.info(`[MAIL_STUB] Development OTP for ${to}: ${otp}`);
     return;
   }
 
-  await transporter.sendMail({
-    from: `"CareerPrepHub" <${env.emailUser}>`,
+  const message = {
     to,
     subject,
     html: `
@@ -32,7 +35,7 @@ export const sendOtpEmail = async ({ to, otp, subject = 'Your OTP Code' }) => {
           <div style="font-size:32px; font-weight:bold; letter-spacing:5px; margin:20px 0; color:#007bff;">
             ${otp}
           </div>
-          <p style="color:#777;">This code expires in 5 minutes.</p>
+          <p style="color:#777;">This code expires in ${env.otpExpiryMinutes} minutes.</p>
           <hr style="margin:20px 0; border:none; border-top:1px solid #e5e7eb;" />
           <p style="font-size:12px; color:#aaa; margin-bottom:0;">
             If you didn’t request this, you can safely ignore this email.
@@ -40,8 +43,30 @@ export const sendOtpEmail = async ({ to, otp, subject = 'Your OTP Code' }) => {
         </div>
       </div>
     `,
-    text: `Your OTP is ${otp}. This code expires in 5 minutes. If you didn't request this, you can safely ignore this email.`,
-  });
+    text: `Your OTP is ${otp}. This code expires in ${env.otpExpiryMinutes} minutes. If you didn't request this, you can safely ignore this email.`,
+  };
+
+  try {
+    if (env.brevoApiKey) {
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': env.brevoApiKey, 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({
+          sender: { name: 'CareerPrepHub', email: process.env.EMAIL_FROM?.trim() || env.emailUser },
+          to: [{ email: to }],
+          subject,
+          htmlContent: message.html,
+          textContent: message.text,
+        }),
+      });
+      if (!response.ok) throw new Error('Mail rejected');
+      return;
+    }
+    await transporter.sendMail({ ...message, from: `"CareerPrepHub" <${env.emailUser}>` });
+  } catch {
+    throw new ApiError('Email delivery is temporarily unavailable. Please retry later.', 503, 'MAIL_UNAVAILABLE');
+  }
 };
 
 export const sendResetOtpEmail = async ({ to, otp }) => {

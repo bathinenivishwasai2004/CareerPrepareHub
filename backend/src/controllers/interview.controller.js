@@ -13,6 +13,8 @@ import asyncHandler from '../middleware/asyncHandler.middleware.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import * as interviewService from '../services/interview.service.js';
 import { extractTextFromPDF, validatePDFFile } from '../services/resumeParser.service.js';
+import { createSessionSchema } from '../validation/interview.validation.js';
+import { ApiError } from '../middleware/error.middleware.js';
 
 /* ─────────────────────────────────────────────────
    POST /api/interviews
@@ -24,7 +26,6 @@ import { extractTextFromPDF, validatePDFFile } from '../services/resumeParser.se
 ───────────────────────────────────────────────── */
 export const createSession = asyncHandler(async (req, res) => {
   const body = req.body;
-  const interviewType = body.interviewType;
 
   // Parse topics — multer sends them as JSON string in form data
   let selectedTopics = [];
@@ -38,6 +39,9 @@ export const createSession = asyncHandler(async (req, res) => {
     selectedTopics = body.selectedTopics;
   }
 
+  const { value, error } = createSessionSchema.validate({ ...body, selectedTopics }, { stripUnknown: true });
+  if (error) throw new ApiError(error.message, 400, 'VALIDATION_ERROR');
+
   // Extract PDF resume if uploaded (for Resume Based / Resume + Technical)
   let pdfResumeContext = '';
   if (req.file) {
@@ -46,12 +50,7 @@ export const createSession = asyncHandler(async (req, res) => {
   }
 
   const data = await interviewService.createSession(req.user.id, {
-    interviewType,
-    mode: body.mode || 'text',
-    selectedTopics,
-    difficulty: body.difficulty || 'Intermediate',
-    questionLimit: Number(body.questionLimit) || 10,
-    useResume: body.useResume !== 'false' && body.useResume !== false,
+    ...value,
     pdfResumeContext, // extracted PDF text passed directly (not stored in user model)
   });
 

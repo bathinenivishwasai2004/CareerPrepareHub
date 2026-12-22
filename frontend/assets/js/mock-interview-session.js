@@ -456,7 +456,8 @@
       layoutEl.classList.remove('hidden');
       startTimer();
 
-      if (session.currentQuestionNumber >= session.questionLimit) {
+      if (session.currentQuestionNumber >= session.questionLimit &&
+          session.messages?.some(m => m.role === 'candidate' && m.questionNumber === session.questionLimit)) {
         showCompleted();
       }
     } catch (err) {

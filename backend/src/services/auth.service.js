@@ -18,7 +18,7 @@ import {
 
 const googleClient = new OAuth2Client(env.googleClientId);
 
-const OTP_EMAIL_EXPIRY_MINUTES = 5;
+const OTP_EMAIL_EXPIRY_MINUTES = env.otpExpiryMinutes;
 const PASSWORD_RESET_SESSION_MINUTES = 10;
 const SIGNUP_VERIFICATION_SESSION_MINUTES = 10;
 
@@ -266,7 +266,7 @@ export const googleAuth = async ({ credential }) => {
   } else {
     user.googleId = payload.sub;
     user.profilePic = profilePic || user.profilePic;
-    if (!user.password) user.authProvider = 'google';
+    // Passwords are excluded from this query. Preserve the existing sign-in method.
     user.name = user.name || fullName;
     user.firstname = user.firstname || firstname;
     user.middlename = user.middlename || middlename;
@@ -281,6 +281,15 @@ export const googleAuth = async ({ credential }) => {
     user: toPublicUser(user),
     isNewUser,
   };
+};
+
+const deliverOtp = async (send, email, otp, otpHash, expiresAt) => {
+  try {
+    await send({ to: email, otp });
+  } catch (error) {
+    await Otp.deleteOne({ email, otpHash, expiresAt });
+    throw error;
+  }
 };
 
 export const forgotPassword = async ({ email }) => {
@@ -309,7 +318,7 @@ export const forgotPassword = async ({ email }) => {
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
-    await sendResetOtpEmail({ to: normalizedEmail, otp });
+    await deliverOtp(sendResetOtpEmail, normalizedEmail, otp, otpHash, expiresAt);
     logger.info(`Password reset OTP generated for ${normalizedEmail}`);
   }
 
@@ -342,7 +351,7 @@ export const sendOtp = async ({ email, purpose = 'password_reset' }) => {
       email: normalizedEmail,
       otpHash,
       resetTokenHash: null,
-        purpose: otpPurpose,
+      purpose: otpPurpose,
       expiresAt,
       attempts: 0,
       lockedUntil: null,
@@ -350,7 +359,7 @@ export const sendOtp = async ({ email, purpose = 'password_reset' }) => {
     { upsert: true, new: true, setDefaultsOnInsert: true },
   );
 
-  await sendOtpEmail({ to: normalizedEmail, otp, subject: 'Your OTP Code' });
+  await deliverOtp(sendOtpEmail, normalizedEmail, otp, otpHash, expiresAt);
   logger.info(`Authentication OTP generated for ${normalizedEmail}`);
 
   return {

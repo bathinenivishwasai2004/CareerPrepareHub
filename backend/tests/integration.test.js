@@ -74,6 +74,11 @@ suite('isolated API and worker', () => {
     const retry = () => api.post('/api/auth/send-otp').set('X-Forwarded-For', '192.0.2.20').send({ email });
     await retry().expect(503);
     await retry().expect(200);
+    await retry().expect(429);
+    const { default: Otp } = await import('../src/models/otp.model.js');
+    await Otp.updateOne({ email }, { issuedAt: new Date(Date.now() - 61000), attempts: 2 });
+    await retry().expect(200);
+    expect((await Otp.findOne({ email })).attempts).toBe(2);
   });
 
   test('signup twice, login, reset password and sign in with a simulated Google account', async () => {

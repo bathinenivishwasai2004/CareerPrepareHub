@@ -35,7 +35,8 @@ const ensureOtpRequestAllowed = (otpDoc) => {
     throw new ApiError('Too many invalid OTP attempts. Try again later.', 429, 'OTP_LOCKED');
   }
 
-  if (otpDoc.purpose === 'otp' && otpDoc.expiresAt.getTime() > now && otpDoc.otpHash) {
+  const issuedAt = otpDoc.issuedAt || otpDoc.createdAt;
+  if (otpDoc.otpHash && otpDoc.expiresAt.getTime() > now && now - issuedAt.getTime() < 60000) {
     throw new ApiError('An OTP was already sent recently. Please wait before requesting a new one.', 429, 'OTP_ALREADY_SENT');
   }
 };
@@ -312,7 +313,8 @@ export const forgotPassword = async ({ email }) => {
         resetTokenHash: null,
         purpose: 'otp',
         expiresAt,
-        attempts: 0,
+        issuedAt: new Date(),
+        attempts: existingOtp?.expiresAt > new Date() ? existingOtp.attempts : 0,
         lockedUntil: null,
       },
       { upsert: true, new: true, setDefaultsOnInsert: true },
@@ -353,7 +355,8 @@ export const sendOtp = async ({ email, purpose = 'password_reset' }) => {
       resetTokenHash: null,
       purpose: otpPurpose,
       expiresAt,
-      attempts: 0,
+      issuedAt: new Date(),
+      attempts: existingOtp?.expiresAt > new Date() ? existingOtp.attempts : 0,
       lockedUntil: null,
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },

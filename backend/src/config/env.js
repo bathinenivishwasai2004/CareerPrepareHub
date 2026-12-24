@@ -19,6 +19,8 @@ export const env = Object.freeze({
   otpMaxAttempts: Number(process.env.OTP_MAX_ATTEMPTS || 5),
   otpLockMinutes: Number(process.env.OTP_LOCK_MINUTES || 15),
   emailUser: process.env.EMAIL_USER?.trim(),
+  gmailClientSecret: process.env.GMAIL_CLIENT_SECRET?.trim(),
+  gmailRefreshToken: process.env.GMAIL_REFRESH_TOKEN?.trim(),
   brevoApiKey: process.env.BREVO_API_KEY?.trim(),
   emailPass: process.env.EMAIL_PASS?.replace(/\s+/g, ''),
   smtpHost: process.env.SMTP_HOST,

@@ -1,4 +1,6 @@
 import createMailerTransport from '../config/mailer.js';
+import nodemailer from 'nodemailer';
+import { OAuth2Client } from 'google-auth-library';
 import { env } from '../config/env.js';
 import logger from '../logger/index.js';
 import { ApiError } from '../middleware/error.middleware.js';
@@ -14,9 +16,10 @@ const buildTransporter = () => {
 };
 
 export const sendOtpEmail = async ({ to, otp, subject = 'Your OTP Code' }) => {
-  const transporter = env.brevoApiKey ? null : buildTransporter();
+  const gmail = Boolean(env.gmailClientSecret || env.gmailRefreshToken);
+  const transporter = gmail || env.brevoApiKey ? null : buildTransporter();
 
-  if (!transporter && !env.brevoApiKey) {
+  if (!gmail && !transporter && !env.brevoApiKey) {
     if (env.nodeEnv !== 'development' || process.env.VERCEL) {
       throw new ApiError('Email delivery is not configured', 503, 'MAIL_UNAVAILABLE');
     }
@@ -47,6 +50,29 @@ export const sendOtpEmail = async ({ to, otp, subject = 'Your OTP Code' }) => {
   };
 
   try {
+    if (gmail) {
+      if (!env.googleClientId || !env.gmailClientSecret || !env.gmailRefreshToken || !env.emailUser) {
+        throw new Error('Incomplete Gmail configuration');
+      }
+      const client = new OAuth2Client(env.googleClientId, env.gmailClientSecret);
+      client.setCredentials({ refresh_token: env.gmailRefreshToken });
+      const { token } = await client.getAccessToken();
+      if (!token) throw new Error('Missing Gmail access token');
+      const mime = await nodemailer.createTransport({
+        streamTransport: true, buffer: true, newline: 'windows',
+      }).sendMail({ ...message, from: { name: 'CareerPrepHub', address: env.emailUser } });
+      const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(12000),
+        body: JSON.stringify({ raw: mime.message.toString('base64url') }),
+      });
+      if (!response.ok) {
+        logger.warn('Gmail API rejected OTP delivery, HTTP ' + response.status);
+        throw new Error('Gmail delivery failed');
+      }
+      return;
+    }
     if (env.brevoApiKey) {
       const response = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',

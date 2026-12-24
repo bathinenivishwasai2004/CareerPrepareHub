@@ -12,6 +12,7 @@ const otpSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
+  issuedAt: Date,
   resetTokenHash: {
     type: String,
     default: null,

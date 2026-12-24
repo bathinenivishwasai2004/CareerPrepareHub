@@ -106,7 +106,6 @@ suite('isolated API and worker', () => {
     process.env.GEMINI_API_KEY = 'fixture-key';
     const reply = value => ({ response: { text: () => JSON.stringify(value) } });
     generate.mockResolvedValueOnce(reply({ nextQuestion: 'Explain arrays.' }))
-      .mockResolvedValueOnce(reply({ nextQuestion: 'Done' }))
       .mockResolvedValueOnce(reply({}))
       .mockResolvedValueOnce(reply({ overallScore: 82 }));
     const session = await post('').send(body).expect(201);
@@ -121,3 +120,5 @@ suite('isolated API and worker', () => {
     expect(report.body.data.overallScore).toBe(82);
   });
 });
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate.mock.calls[1][0]).toContain(answer.answer);

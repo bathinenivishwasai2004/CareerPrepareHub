@@ -333,7 +333,8 @@ ${answerList}
 
 ${hasResume ? `\nCandidate Resume Context:\n${resumeContext}\n` : ''}
 
-Evaluation data collected per answer during interview:
+Preliminary evaluations when available. Evaluate every answer from the transcript,
+including the final answer even if it has no preliminary evaluation:
 ${JSON.stringify(evaluationSummary, null, 2)}
 
 INSTRUCTIONS FOR REPORT GENERATION:

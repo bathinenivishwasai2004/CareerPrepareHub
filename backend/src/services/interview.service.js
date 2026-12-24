@@ -244,7 +244,8 @@ export const submitMessage = async (userId, sessionId, { answer }) => {
     );
   }
 
-  if (session.currentQuestionNumber >= session.questionLimit && await InterviewMessage.exists({
+  const isLastQuestion = session.currentQuestionNumber >= session.questionLimit;
+  if (isLastQuestion && await InterviewMessage.exists({
     sessionId: session._id, role: 'candidate', questionNumber: session.questionLimit,
   })) {
     throw new ApiError(
@@ -261,7 +262,7 @@ export const submitMessage = async (userId, sessionId, { answer }) => {
     .sort({ createdAt: 1 })
     .lean();
 
-  // Build OpenAI conversation history from stored messages
+  // Build conversation history from stored messages
   const conversationHistory = existingMessages.map((m) => ({
     role: m.role === 'interviewer' ? 'assistant' : 'user',
     content: m.content,
@@ -288,8 +289,8 @@ export const submitMessage = async (userId, sessionId, { answer }) => {
 
   const nextQuestionNumber = session.currentQuestionNumber + 1;
 
-  // Call AI — evaluate current answer and get next question
-  const aiResult = await generateNextQuestion({
+  // The report evaluates the last answer directly from the saved transcript.
+  const aiResult = isLastQuestion ? null : await generateNextQuestion({
     interviewType: session.interviewType,
     selectedTopics: session.selectedTopics,
     difficulty: session.difficulty,
@@ -311,10 +312,8 @@ export const submitMessage = async (userId, sessionId, { answer }) => {
     topic: existingMessages.filter((m) => m.role === 'interviewer').at(-1)?.topic || '',
     difficulty: '',
     mode: session.mode || 'text',
-    evaluation: aiResult.evaluation,
+    evaluation: aiResult?.evaluation ?? null,
   });
-
-  const isLastQuestion = session.currentQuestionNumber >= session.questionLimit;
 
   let nextMessage = null;
   if (!isLastQuestion) {

@@ -224,8 +224,8 @@ export const googleAuth = async ({ credential }) => {
       idToken: credential,
       audience: env.googleClientId,
     });
-  } catch (err) {
-    logger.warn(`Google token verification failed: ${err.message}`);
+  } catch {
+    logger.warn('Google token verification failed');
     throw new ApiError('Google authentication failed. Invalid token signature or client ID mismatch.', 401, 'INVALID_GOOGLE_TOKEN');
   }
 

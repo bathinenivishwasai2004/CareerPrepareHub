@@ -80,7 +80,7 @@ app.use(
         ],
         // Allow Google profile pictures in <img> tags
         imgSrc: ["'self'", 'data:', 'https:'],
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com', 'https://accounts.google.com/gsi/style'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://cdnjs.cloudflare.com'],
       },
     },
@@ -92,6 +92,9 @@ app.use(morgan('combined', { stream: morganStream }));
 app.use(express.json({ limit: env.requestBodyLimit }));
 app.use(express.urlencoded({ extended: true }));
 app.use(apiRateLimiter);
+// Google Identity Services checks the embedding origin on its button request.
+app.get(['/pages/login.html', '/pages/signup.html'],
+  helmet.referrerPolicy({ policy: 'strict-origin-when-cross-origin' }));
 app.use(express.static(frontendRoot));
 
 app.get('/api/health', (_req, res) => {

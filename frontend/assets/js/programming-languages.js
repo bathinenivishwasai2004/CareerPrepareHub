@@ -83,10 +83,15 @@ function updateCardsBySpokenLanguage() {
 
   watchButtons.forEach((button) => {
     const languageKey = button.dataset.langKey;
-    const linkForSelection = videoLinks[languageKey]?.[selectedSpokenLanguage] || '#';
-
-    button.href = linkForSelection;
-    button.textContent = `Open ${capitalize(selectedSpokenLanguage)} Video`;
+    const links = videoLinks[languageKey] || {};
+    const link = links[selectedSpokenLanguage];
+    const fallback = !link || (selectedSpokenLanguage !== 'english' && link === links.english);
+    const url = fallback ? links.english : link;
+    if (url) button.href = url;
+    else button.removeAttribute('href');
+    button.textContent = !url ? 'Video unavailable' : fallback
+      ? 'Open English video (fallback)'
+      : 'Open ' + capitalize(selectedSpokenLanguage) + ' Video';
   });
 }
 

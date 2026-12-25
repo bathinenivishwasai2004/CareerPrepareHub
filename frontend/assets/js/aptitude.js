@@ -198,7 +198,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const apiQuestions = [];
 
       while (page <= totalPages) {
-        const response = await fetch(`${API_BASE_URL}/aptitude?page=${page}&limit=100`);
+        const response = await fetch(`${API_BASE_URL}/aptitude?page=${page}&limit=100`, {
+          headers: localStorage.getItem('authToken') ? { Authorization: 'Bearer ' + localStorage.getItem('authToken') } : {},
+        });
         if (!response.ok) throw new Error(`Could not load dataset (HTTP ${response.status})`);
 
         const payload = await response.json();

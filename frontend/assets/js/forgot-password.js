@@ -86,11 +86,13 @@ updateResetPasswordChecklist();
 const togglePasswordButtons = document.querySelectorAll('.toggle-password');
 togglePasswordButtons.forEach(button => {
   button.addEventListener('click', (e) => {
-    const passwordInput = e.target.previousElementSibling;
+    const passwordInput = e.currentTarget.previousElementSibling;
     const isPassword = passwordInput.type === 'password';
     passwordInput.type = isPassword ? 'text' : 'password';
     e.target.classList.toggle('fa-eye');
     e.target.classList.toggle('fa-eye-slash');
+    button.setAttribute('aria-pressed', String(isPassword));
+    button.setAttribute('aria-label', (isPassword ? 'Hide ' : 'Show ') + (passwordInput.id === 'newPassword' ? 'new password' : 'confirmation password'));
   });
 });
 

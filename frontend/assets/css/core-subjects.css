@@ -1,14 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap');
 
 :root {
-  --primary: #2563eb;
-  --secondary: #4f46e5;
-  --accent: #38bdf8;
-  --bg: #f8fafc;
+  --primary: #047857;
+  --secondary: #0b0b0c;
+  --accent: #059669;
+  --bg: #ffffff;
   --card: #ffffff;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --border: #e2e8f0;
+  --text: #0b0b0c;
+  --text-muted: #52525b;
+  --border: #dedede;
 }
 
 * {
@@ -93,7 +93,7 @@ body {
 }
 
 .breadcrumbs .separator {
-  color: #94a3b8;
+  color: #71717a;
 }
 
 .subjects-main h1 {
@@ -158,16 +158,16 @@ body {
 .watch-btn {
   text-decoration: none;
   text-align: center;
-  background: var(--primary);
-  color: #fff;
+  background: #059669;
+  color: #000;
   padding: 10px 12px;
-  border-radius: 10px;
-  font-weight: 700;
+  border-radius: 2px;
+  font-weight: 650;
 }
 
 .watch-btn:hover {
-  background: var(--accent);
-  color: var(--text);
+  background: #10b981;
+  color: #000;
 }
 
 @media (max-width: 1000px) {

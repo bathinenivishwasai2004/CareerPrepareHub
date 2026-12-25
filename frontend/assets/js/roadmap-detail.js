@@ -410,7 +410,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const tagQuery = topic.codingTopicTags[0];
       try {
         if (!codingQuestionsMap[tagQuery]) {
-          const res = await fetch(`${API_BASE_URL}/coding?topic=${encodeURIComponent(tagQuery)}&limit=3`);
+          const res = await fetch(`${API_BASE_URL}/coding?topic=${encodeURIComponent(tagQuery)}&limit=3`, { headers: token ? { Authorization: 'Bearer ' + token } : {} });
           if (res.ok) {
             const data = await res.json();
             codingQuestionsMap[tagQuery] = data.data || [];

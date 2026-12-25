@@ -1,316 +1,190 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="../assets/css/home.css">
-  <link rel="stylesheet" href="../assets/css/navbar-logo.css">
-  <link rel="stylesheet" href="../assets/css/auth-modal.css">
-  <title>Career Prepare Hub - Home</title>
-  <link rel="stylesheet" href="../assets/css/design-system.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Career Prepare Hub | Coding and interview practice</title>
+  <meta name="description" content="Practice coding and aptitude questions, build projects and prepare for technical interviews with guided roadmaps.">
+  <link rel="icon" href="../assets/images/home-mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/landing.css">
 </head>
-<body>
-  <!-- Navigation Bar -->
-  <nav class="navbar">
-    <div class="nav-container">
-      <div class="nav-logo">
-        <a  class="cph-logo-link" aria-label="Career Prepare Hub Home">
-          <div class="cph-logo-wrapper" data-cph-logo>
-            <svg
-              class="cph-logo-svg"
-              viewBox="0 0 580 160"
-              xmlns="http://www.w3.org/2000/svg"
-              role="img"
-              aria-label="Career Prepare Hub logo"
-            >
-              <defs>
-                <linearGradient id="cphTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="55%" stop-color="#3a8fd4" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
+<body id="home">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 40 36">
+      <path d="M2 5 17 9v24L2 29zm36 0L23 9v24l15-4z"/>
+      <path fill="var(--blue)" d="M20 5 31 0v22l-11 5z"/>
+      <path fill="#fff" d="M9 12 13 13v3l-4-1zm0 6 4 1v3l-4-1z"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24">
+      <path d="M3 12h17m-7-7 7 7-7 7"/>
+    </symbol>
+    <symbol id="out" viewBox="0 0 24 24">
+      <path d="M5 19 19 5M6 5h13v13"/>
+    </symbol>
+  </svg>
 
-                <linearGradient id="cphFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-
-                <filter id="cphFrameShadow" x="-10%" y="-10%" width="120%" height="120%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#3a8fd4" flood-opacity="0.35" />
-                </filter>
-
-                <filter id="cphFrameGlow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#3a8fd4" flood-opacity="0.65" />
-                </filter>
-              </defs>
-
-              <path class="cph-frame-path" d="M 38,14  L 555,14  L 542,146  L 25,146  Z" />
-              <text class="cph-text-main" x="290" y="102" text-anchor="middle">CAREER PREPARE</text>
-              <text class="cph-text-hub" x="382" y="133" text-anchor="middle">HUB</text>
-            </svg>
+  <header class="navbar">
+    <nav class="wrap nav-inner" aria-label="Main">
+      <a class="brand" href="#home"><svg aria-hidden="true"><use href="#mark"/></svg>Career Prepare Hub</a>
+      <div class="nav-menu" id="menu">
+        <a href="#home" aria-current="page">Home</a>
+        <a href="/pages/roadmap.html" data-practice>Roadmaps</a>
+        <a href="/pages/tech-skills.html" data-practice>Tech skills</a>
+        <a href="/pages/coding-questions.html" data-practice>Coding</a>
+        <a href="/pages/project-explorer.html" data-practice>Projects</a>
+        <a href="/pages/aptitude.html" data-practice>Aptitude</a>
+        <a href="/pages/mock-interview.html" data-practice>Interviews</a>
+      </div>
+      <div class="account">
+        <a id="navLoginBtn" class="button login" href="/pages/login.html">Log in <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <button id="profileCircle" class="profile hidden" aria-label="Open profile" aria-controls="profileCard" aria-expanded="false"></button>
+        <section id="profileCard" class="profile-card hidden" aria-label="Profile">
+          <h2>Your profile</h2>
+          <dl id="profileDetails"></dl>
+          <div class="actions">
+            <button id="editProfileBtn" class="button primary">Edit profile</button>
+            <button id="logoutBtn" class="button">Log out</button>
           </div>
+        </section>
+      </div>
+      <button class="nav-toggle" aria-controls="menu" aria-expanded="false" aria-label="Toggle navigation">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="headline">
+      <div class="intro">
+        <h1 id="headline">Practice for your<br>tech <span>interview<svg viewBox="0 0 336 20" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M2 16C83 0 229 -5 334 10Q338 14 332 14C203 5 102 10 5 20Q-2 20 2 16Z"/>
+        </svg></span>.</h1>
+        <p>Solve coding problems, build real projects and practice answering interview questions out loud.</p>
+        <div class="actions">
+          <a class="button primary" href="/pages/coding-questions.html" data-practice>Start practicing <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="button" href="/pages/roadmap.html" data-practice>Explore roadmaps</a>
+        </div>
+        <a id="continueLearningWidget" class="resume hidden">
+          <span>Continue <strong></strong></span>
+          <span class="percent"></span>
+          <progress max="100" aria-label="Roadmap progress"></progress>
         </a>
       </div>
-      <div class="nav-menu">
-        <a href="#home" class="nav-link active">Home</a>
-        <a href="roadmap.html" class="nav-link">Roadmap</a>
-        <a href="tech-skills.html" class="nav-link">Technical Expertise</a>
-        <a href="coding-questions.html" class="nav-link">Coding Questions</a>
-        <a href="project-explorer.html" class="nav-link">Projects</a>
-        <a href="aptitude.html" class="nav-link">Aptitude</a>
-        <a href="mock-interview.html" class="nav-link">Interview Prep</a>
-      </div>
-      <div class="nav-right">
-        <a id="navLoginBtn" href="login.html" class="nav-login-btn">Login</a>
-        <button id="profileCircle" class="profile-circle hidden" aria-label="Open profile"></button>
-        <div id="profileCard" class="profile-card hidden">
-          <h4>User Details</h4>
-          <div id="profileDetails"></div>
-          <div class="profile-actions">
-            <button id="editProfileBtn" class="profile-action-btn" type="button">Edit</button>
-            <button id="logoutBtn" class="profile-action-btn logout" type="button">Logout</button>
-          </div>
-        </div>
-      </div>
-      <div class="nav-toggle">
-        <span class="bar"></span>
-        <span class="bar"></span>
-        <span class="bar"></span>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Main Content -->
-  <main>
-    <!-- Home Section -->
-    <section id="home" class="section home-section">
-      <div class="hero container">
-        <div class="hero-content">
-          <h1>Build technical skills for your next role</h1>
-          <div class="quotes-container">
-            <div class="typing-container hero-subtitle-container" aria-live="polite">
-              <span id="typing-text"></span>
-              <span class="cursor hero-subtitle-cursor"></span>
-            </div>
-          </div>
-
-          <div class="hero-stats">
-            <div class="stat">
-              <h3>500+</h3>
-              <p>Coding Questions</p>
-            </div>
-            <div class="stat">
-              <h3>20+</h3>
-              <p>Technical Expertise</p>
-            </div>
-            <div class="stat">
-              <h3>300+</h3>
-              <p>Projects</p>
-            </div>
-            <div class="stat">
-              <h3>150+</h3>
-              <p>Aptitude Questions</p>
-            </div>
-          </div>
-
-          <div class="hero-actions">
-            <a href="coding-questions.html" class="hero-btn hero-btn-primary">Start practicing</a>
-            <a href="roadmap.html" class="hero-btn hero-btn-secondary"><i class="fa-solid fa-map-location-dot"></i> Explore roadmaps</a>
-          </div>
-
-          <!-- Continue Learning Widget -->
-          <div id="continueLearningWidget" class="continue-learning-card hidden">
-            <!-- Rendered dynamically via home.js -->
-          </div>
-        </div>
-
-        <div class="hero-image hero-editor-panel">
-          <div class="editor-shell" aria-label="Animated Java coding editor preview">
-            <div class="student-illustration" aria-hidden="true">
-              <img
-                src="../assets/images/student-on-terminal-clean.png"
-                alt=""
-                class="student-img"
-                draggable="false"
-              />
-              <span class="student-contact-shadow"></span>
-              <span class="student-leg-shadow"></span>
-            </div>
-            <div class="editor-glow"></div>
-            <div class="editor-topbar">
-              <div class="editor-controls" aria-hidden="true">
-                <span class="control-dot red"></span>
-                <span class="control-dot yellow"></span>
-                <span class="control-dot green"></span>
-              </div>
-              <div class="editor-filename">
-                <i class="fa-solid fa-file-code"></i>
-                <span>career.java</span>
-              </div>
-              <div class="editor-status">LIVE</div>
-            </div>
-
-            <div class="editor-body">
-              <div class="editor-sidebar" aria-hidden="true">
-                <span></span>
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-
-              <div class="editor-code-wrap">
-                <div class="editor-code-header">
-                  <span class="editor-tab active">career.java</span>
-                  <span class="editor-tab">output</span>
-                </div>
-
-                <div class="editor-code-area">
-                  <div id="code-lines" class="code-lines" aria-hidden="true"></div>
-                  <pre id="code-typing" class="code-typing" aria-label="Typing Java code preview"></pre>
-                </div>
-              </div>
-            </div>
-
-            <div class="editor-footer">
-              <span><i class="fa-solid fa-code-branch"></i> main</span>
-              <span><i class="fa-solid fa-circle-check"></i> Java ready</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <img class="illustration" src="../assets/images/interview-desk.webp" width="1478" height="1064" alt="" fetchpriority="high">
     </section>
 
+    <nav class="library" aria-label="Practice library">
+      <a href="/pages/coding-questions.html" data-practice>
+        <svg class="symbol" viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="3" y="5" width="34" height="30" rx="3"/><path d="M3 13h34M8 9h1m3 0h1M14 20l-5 4 5 4m12-8 5 4-5 4"/><path class="accent" d="m22 18-4 12"/>
+        </svg>
+        <span><strong>436+</strong>Coding questions</span>
+        <svg class="icon" aria-hidden="true"><use href="#out"/></svg>
+      </a>
+      <a href="/pages/aptitude.html" data-practice>
+        <svg class="symbol" viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="4" y="4" width="32" height="32" rx="3"/><path d="M20 4v32M4 20h32M8 12h8m-4-4v8m12-4h8M9 25l6 6m0-6-6 6"/><path class="accent" d="M24 26h8m-8 4h8"/>
+        </svg>
+        <span><strong>240</strong>Aptitude questions</span>
+        <svg class="icon" aria-hidden="true"><use href="#out"/></svg>
+      </a>
+      <a href="/pages/project-explorer.html" data-practice>
+        <svg class="symbol" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M4 31V9q0-3 3-3h9l5 5h11q3 0 3 3v3M4 31q0 3 3 3h24q3 0 4-3l3-14H8L4 31Z"/><path class="accent" d="M15 23h11"/>
+        </svg>
+        <span><strong>363+</strong>Projects</span>
+        <svg class="icon" aria-hidden="true"><use href="#out"/></svg>
+      </a>
+      <a href="/pages/roadmap.html" data-practice>
+        <svg class="symbol" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="m3 10 11-5 12 5 11-5v25l-11 5-12-5-11 5zM14 5v25m12-20v25"/><path class="accent" stroke-dasharray="2 4" d="M8 26Q15 14 20 20T32 13"/>
+        </svg>
+        <span><strong id="roadmapCount">15+</strong>Roadmaps</span>
+        <svg class="icon" aria-hidden="true"><use href="#out"/></svg>
+      </a>
+    </nav>
+
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Frequently asked questions</h2>
+      <div>
+        <details>
+          <summary>What is Career Prepare Hub?</summary>
+          <p>It’s a place to prepare for technical roles. You can follow a roadmap, solve problems, build a portfolio and rehearse a job interview.</p>
+        </details>
+        <details>
+          <summary>What topics can I study?</summary>
+          <p>Start with programming languages, data structures and algorithms. Tech skills also covers operating systems, databases and computer networks.</p>
+        </details>
+        <details>
+          <summary>How can I practice for a technical interview?</summary>
+          <p>Pick a coding problem and explain your approach as you solve it. Then try a mock interview on the same topic and review the feedback on your answers.</p>
+        </details>
+        <details>
+          <summary>Is Career Prepare Hub free to use?</summary>
+          <p>Yes. You can create an account and access the free learning and practice resources.</p>
+        </details>
+        <details>
+          <summary>Where should I start if I’m new to coding?</summary>
+          <p>Choose a roadmap and learn the basics of one language. Once you’re comfortable with loops and functions, try an easy problem and a small project.</p>
+        </details>
+        <details>
+          <summary>What makes Career Prepare Hub different?</summary>
+          <p>You can take a skill from a roadmap into a project and then practice explaining your decisions in a mock interview.</p>
+        </details>
+      </div>
+    </section>
   </main>
 
-
-  <!-- FAQ Section -->
-  <section class="faq-section" id="faq">
-    <div class="container">
-      <h2 class="faq-title">Frequently Asked Questions</h2>
-
-      <div class="faq-list">
-        <article class="faq-item">
-          <button class="faq-question" type="button" aria-expanded="false">
-            <span>What is Career Prepare Hub?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-answer">
-            <p>Career Prepare Hub is a learning platform designed to help students and aspiring developers build strong programming skills, master core computer science subjects, and prepare for technical interviews through structured learning and practice.</p>
-          </div>
-        </article>
-
-        <article class="faq-item">
-          <button class="faq-question" type="button" aria-expanded="false">
-            <span>What can I learn on this platform?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-answer">
-            <p>You can learn essential programming languages, data structures and algorithms, and core computer science subjects such as Operating Systems, DBMS, and Computer Networks. The platform also provides coding practice and career preparation resources.</p>
-          </div>
-        </article>
-
-        <article class="faq-item">
-          <button class="faq-question" type="button" aria-expanded="false">
-            <span>How will this platform help me prepare for technical interviews?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-answer">
-            <p>Career Prepare Hub provides commonly asked coding questions, explanations of core CS concepts, and structured practice that helps build the skills required for technical interviews.</p>
-          </div>
-        </article>
-
-        <article class="faq-item">
-          <button class="faq-question" type="button" aria-expanded="false">
-            <span>Is Career Prepare Hub free to use?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-answer">
-            <p>Yes. The platform provides free learning resources to help students practice coding and improve their technical knowledge.</p>
-          </div>
-        </article>
-
-        <article class="faq-item">
-          <button class="faq-question" type="button" aria-expanded="false">
-            <span>How should I start learning on this platform?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-answer">
-            <p>Begin with programming fundamentals, then move on to data structures and algorithms. After that, explore core computer science subjects and practice coding problems regularly.</p>
-          </div>
-        </article>
-
-        <article class="faq-item">
-          <button class="faq-question" type="button" aria-expanded="false">
-            <span>What makes Career Prepare Hub different?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-answer">
-            <p>Career Prepare Hub focuses on combining programming practice, core CS subjects, and interview preparation in one place to help learners build a complete foundation for a tech career.</p>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Edit Profile Modal -->
-  <div id="editProfileModal" class="modal-overlay hidden">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3>Edit Profile</h3>
-        <button id="closeModalBtn" type="button" class="modal-close">&times;</button>
-      </div>
-      <form id="editProfileForm" class="edit-profile-form">
-        <input type="text" name="firstname" placeholder="First Name" required>
-        <input type="text" name="middlename" placeholder="Middle Name">
-        <input type="text" name="lastname" placeholder="Last Name" required>
-        <input type="email" name="email" placeholder="Email">
-        <input type="text" name="username" placeholder="Username">
-        <input type="tel" name="phone" placeholder="Phone">
-        <input type="date" name="dob">
-        <input type="text" name="nationality" placeholder="Nationality">
-        <input type="text" name="status" placeholder="Status">
-        <div class="modal-actions">
-          <button type="button" id="cancelModalBtn" class="profile-action-btn">Cancel</button>
-          <button type="submit" class="profile-action-btn logout">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Footer -->
-  <footer class="footer">
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-section">
-          <h3>Career Prepare Hub</h3>
-          <p>Your journey to career success starts here.</p>
-        </div>
-        <div class="footer-section">
-          <h3>Quick Links</h3>
-          <ul>
-            <li><a href="#home">Home</a></li>
-            <li><a href="roadmap.html">Roadmap</a></li>
-            <li><a href="tech-skills.html">Technical Expertise</a></li>
-            <li><a href="coding-questions.html">Coding Questions</a></li>
-            <li><a href="project-explorer.html">Projects</a></li>
-            <li><a href="/pages/privacy.html">Privacy policy</a></li>
-          </ul>
-        </div>
-        <div class="footer-section">
-          <h3>Contact</h3>
-          <p>Email: vishwa.bathineni@gmail.com</p>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>&copy; 2026 Career Prepare Hub. All rights reserved.</p>
+  <footer>
+    <div class="wrap footer-inner">
+      <a href="#home" class="brand"><svg aria-hidden="true"><use href="#mark"/></svg>Career Prepare Hub</a>
+      <nav aria-label="Footer">
+        <a href="/pages/roadmap.html" data-practice>Roadmaps</a>
+        <a href="/pages/tech-skills.html" data-practice>Tech skills</a>
+        <a href="/pages/coding-questions.html" data-practice>Coding</a>
+        <a href="/pages/project-explorer.html" data-practice>Projects</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a href="mailto:bathinenivishwasai@gmail.com">bathinenivishwasai@gmail.com</a>
+      <div class="legal">
+        <span>© <span id="copyrightYear">2026</span> Career Prepare Hub</span>
+        <a href="/pages/privacy.html">Privacy policy</a>
       </div>
     </div>
   </footer>
 
+  <dialog id="accessDialog" aria-labelledby="access-title">
+    <h2 id="access-title">Log in to start practicing</h2>
+    <p>Use your account to access this section and keep track of your progress.</p>
+    <form method="dialog" class="actions">
+      <button class="button">Cancel</button>
+      <a class="button primary" href="/pages/login.html">Log in <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </form>
+  </dialog>
+
+  <dialog id="editProfileModal" aria-labelledby="edit-title">
+    <div class="modal-header">
+      <h2 id="edit-title">Edit profile</h2>
+      <button id="closeModalBtn" type="button" aria-label="Close">&times;</button>
+    </div>
+    <form id="editProfileForm">
+      <label>First name<input name="firstname" required></label>
+      <label>Middle name<input name="middlename"></label>
+      <label>Last name<input name="lastname" required></label>
+      <label>Email<input type="email" name="email"></label>
+      <label>Username<input name="username"></label>
+      <label>Phone<input type="tel" name="phone"></label>
+      <label>Date of birth<input type="date" name="dob"></label>
+      <label>Nationality<input name="nationality"></label>
+      <label>Status<input name="status"></label>
+      <div class="actions">
+        <button type="button" id="cancelModalBtn" class="button">Cancel</button>
+        <button type="submit" class="button primary">Save</button>
+      </div>
+    </form>
+  </dialog>
   <script src="../assets/js/auth-common.js"></script>
   <script src="../assets/js/home.js"></script>
-  <script src="../assets/js/navbar-logo.js"></script>
-  <script src="../assets/js/auth-gate.js"></script>
 </body>
 </html>

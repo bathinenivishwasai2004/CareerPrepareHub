@@ -4,7 +4,6 @@ const passwordInput = document.getElementById('password');
 const loginTitle = document.getElementById('loginTitle');
 const feedback = document.getElementById('loginFeedback');
 const togglePasswordBtn = document.getElementById('togglePassword');
-const confettiLayer = document.getElementById('confettiLayer');
 
 ensureSessionValidity();
 
@@ -13,7 +12,6 @@ if (activeSession) {
   location.replace('home.html');
 }
 
-const confettiColors = ['#facc15', '#22c55e', '#3b82f6', '#f472b6', '#f97316'];
 
 const showMessage = (message, isSuccess = false) => {
   feedback.textContent = message;
@@ -36,7 +34,6 @@ const completeLogin = (payload, successMessage) => {
   persistSession(payload || {});
   if (loginTitle) loginTitle.textContent = 'Welcome!';
   showMessage(successMessage || 'Login successful. Redirecting...', true);
-  try { burstConfetti(); } catch (_) {}
   try { loginForm?.reset(); } catch (_) {}
 
   setTimeout(() => {
@@ -44,31 +41,14 @@ const completeLogin = (payload, successMessage) => {
   }, 400);
 };
 
-const burstConfetti = () => {
-  for (let i = 0; i < 30; i += 1) {
-    const particle = document.createElement('span');
-    particle.className = 'confetti';
-
-    const x = (Math.random() - 0.5) * 260;
-    const y = -Math.random() * 260;
-
-    particle.style.left = '50%';
-    particle.style.top = '55%';
-    particle.style.backgroundColor = confettiColors[Math.floor(Math.random() * confettiColors.length)];
-    particle.style.setProperty('--tx', `${x}px`);
-    particle.style.setProperty('--ty', `${y}px`);
-
-    confettiLayer.appendChild(particle);
-    setTimeout(() => particle.remove(), 950);
-  }
-};
 
 togglePasswordBtn.addEventListener('click', () => {
-  const icon = togglePasswordBtn.querySelector('i');
+  const icon = togglePasswordBtn.querySelector('.eye');
   const showPassword = passwordInput.type === 'password';
   passwordInput.type = showPassword ? 'text' : 'password';
   icon.classList.toggle('fa-eye', !showPassword);
   icon.classList.toggle('fa-eye-slash', showPassword);
+  icon.parentElement.setAttribute('aria-pressed', String(showPassword));
 });
 
 loginForm.addEventListener('submit', async (event) => {

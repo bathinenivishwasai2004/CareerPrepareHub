@@ -47,6 +47,8 @@ const setFieldError = (fieldId, message = '') => {
   const errorElement = getErrorElement(fieldId);
   const hasError = Boolean(message);
   input?.classList.toggle('input-error', hasError);
+  input?.setAttribute('aria-invalid', String(hasError));
+  if (input && errorElement) input.setAttribute('aria-describedby', errorElement.id);
   if (errorElement) errorElement.textContent = message;
 };
 
@@ -132,19 +134,21 @@ const isIgnorableGoogleError = (message) =>
   typeof message === 'string' && message.toLowerCase().includes('did not return a credential');
 
 togglePasswordBtn?.addEventListener('click', () => {
-  const icon = togglePasswordBtn.querySelector('i');
+  const icon = togglePasswordBtn.querySelector('.eye');
   const showPassword = passwordInput.type === 'password';
   passwordInput.type = showPassword ? 'text' : 'password';
   icon.classList.toggle('fa-eye', !showPassword);
   icon.classList.toggle('fa-eye-slash', showPassword);
+  icon.parentElement.setAttribute('aria-pressed', String(showPassword));
 });
 
 toggleConfirmPasswordBtn?.addEventListener('click', () => {
-  const icon = toggleConfirmPasswordBtn.querySelector('i');
+  const icon = toggleConfirmPasswordBtn.querySelector('.eye');
   const showPassword = confirmPasswordInput.type === 'password';
   confirmPasswordInput.type = showPassword ? 'text' : 'password';
   icon.classList.toggle('fa-eye', !showPassword);
   icon.classList.toggle('fa-eye-slash', showPassword);
+  icon.parentElement.setAttribute('aria-pressed', String(showPassword));
 });
 
 passwordInput?.addEventListener('input', updatePasswordChecklist);

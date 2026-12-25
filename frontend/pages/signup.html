@@ -1,129 +1,94 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="google-signin-client_id" content="742354145040-3ij69i038qntjdjn6c6r31e22hhuulvs.apps.googleusercontent.com">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="../assets/css/navbar-logo.css">
-  <link rel="stylesheet" href="../assets/css/login.css">
-  <title>Career Prep Hub | Sign Up</title>
-  <link rel="stylesheet" href="../assets/css/design-system.css">
-</head>
-<body class="signup-page">
-  <div class="auth-page">
-    <div class="login-stack">
-      <div class="brand-logo" aria-label="Career Prepare Hub logo">
-        <a href="home.html" class="cph-logo-link" aria-label="Career Prepare Hub Home">
-          <div class="cph-logo-wrapper" data-cph-logo>
-            <svg class="cph-logo-svg" viewBox="0 0 580 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Career Prepare Hub logo">
-              <defs>
-                <linearGradient id="cphTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="55%" stop-color="#3a8fd4" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <linearGradient id="cphFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <filter id="cphFrameShadow" x="-10%" y="-10%" width="120%" height="120%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#3a8fd4" flood-opacity="0.35" />
-                </filter>
-                <filter id="cphFrameGlow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#3a8fd4" flood-opacity="0.65" />
-                </filter>
-              </defs>
-              <path class="cph-frame-path" d="M 38,14  L 555,14  L 542,146  L 25,146  Z" />
-              <text class="cph-text-main" x="290" y="102" text-anchor="middle">CAREER PREPARE</text>
-              <text class="cph-text-hub" x="382" y="133" text-anchor="middle">HUB</text>
-            </svg>
-          </div>
-        </a>
-      </div>
-
-      <section class="auth-card signup-card simple-signup-card">
-        <h1>Create Account</h1>
-        <p class="subtitle">Sign up with username, Gmail, and password — or continue with Google</p>
-
-        <form id="signupForm" novalidate>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-signin-client_id" content="742354145040-3ij69i038qntjdjn6c6r31e22hhuulvs.apps.googleusercontent.com">
+<title>Create an account | Career Prepare Hub</title>
+<link rel="icon" href="../assets/images/home-mark.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/account.css">
+</head><body class="signup-page">
+<header class="masthead">
+<a class="brand" href="home.html"><img src="../assets/images/home-mark.svg" width="32" height="32" alt="">Career Prepare Hub</a>
+<a class="back" href="home.html"><span aria-hidden="true">←</span> Back to home</a>
+</header>
+<main class="account-layout">
+<aside class="intro"><p class="eyebrow">A little practice. A real next step.</p>
+<h2>Build your skills.<br>Find your next<br><span>opportunity.</span></h2>
+<p class="description">One place for coding practice, projects and the interview ahead. Start with a roadmap and make it your own.</p>
+<img class="desk" src="../assets/images/interview-desk.webp" width="1478" height="1064" alt="">
+<p class="aside-note">Learn the fundamentals. Put them into practice.</p></aside>
+<section class="auth-card" aria-labelledby="signupTitle">
+<div class="form-heading"><p class="section-label">Get started</p>
+<h1 id="signupTitle">Create your account</h1>
+<p>Start your preparation with a free account.</p></div>
+<div class="google-wrap"><div id="googleSignupMount" class="google-mount"></div></div>
+<div class="auth-divider"><span>or continue with email</span></div>
+<form id="signupForm" novalidate>
           <div class="field-group">
             <label for="username">Username <span class="required">*</span></label>
-            <input type="text" id="username" name="username" placeholder="Enter your username" required>
+            <input type="text" id="username" autocomplete="username" name="username" placeholder="Enter your username" required>
             <small class="field-error" id="usernameError"></small>
           </div>
 
           <div class="field-group">
             <label for="email">Gmail Address <span class="required">*</span></label>
             <div class="verify-row">
-              <input type="email" id="email" name="email" placeholder="you@gmail.com" required>
+              <input type="email" id="email" autocomplete="email" name="email" placeholder="you@gmail.com" required>
               <button type="button" class="secondary-btn verify-btn" id="verifyEmailBtn">Verify</button>
             </div>
             <small class="field-error" id="emailError"></small>
-            <p class="verification-status" id="emailVerificationStatus"></p>
+            <p class="verification-status" role="status" id="emailVerificationStatus"></p>
           </div>
 
           <div class="otp-panel hidden" id="signupOtpPanel">
             <div class="field-group">
               <label for="signupOtp">Enter OTP <span class="required">*</span></label>
               <div class="verify-row">
-                <input type="text" id="signupOtp" name="signupOtp" placeholder="Enter 6-digit OTP" inputmode="numeric" maxlength="6">
+                <input type="text" id="signupOtp" autocomplete="one-time-code" name="signupOtp" placeholder="Enter 6-digit OTP" inputmode="numeric" maxlength="6">
                 <button type="button" class="secondary-btn verify-btn" id="verifyOtpBtn">Verify OTP</button>
               </div>
               <small class="field-error" id="signupOtpError"></small>
-              <p class="verification-status" id="otpVerificationStatus"></p>
+              <p class="verification-status" role="status" id="otpVerificationStatus"></p>
             </div>
           </div>
 
           <div class="field-group">
             <label for="password">Password <span class="required">*</span></label>
             <div class="password-wrapper">
-              <input type="password" id="password" name="password" placeholder="********" required>
+              <input type="password" id="password" autocomplete="new-password" name="password" placeholder="Enter your password" required>
               <button type="button" class="icon-btn" id="togglePassword" aria-label="Toggle password visibility">
-                <i class="fas fa-eye"></i>
+                <span class="eye" aria-hidden="true"></span>
               </button>
             </div>
             <small class="field-error" id="passwordError"></small>
           </div>
 
           <div class="password-checklist compact-checklist" id="passwordChecklist" aria-live="polite">
-            <span id="ruleLength" class="invalid">At least 8 characters</span><br>
-            <span id="ruleUpper" class="invalid">One uppercase letter</span><br>
-            <span id="ruleLower" class="invalid">One lowercase letter</span><br>
-            <span id="ruleNumber" class="invalid">One number</span><br>
+            <span id="ruleLength" class="invalid">At least 8 characters</span>
+            <span id="ruleUpper" class="invalid">One uppercase letter</span>
+            <span id="ruleLower" class="invalid">One lowercase letter</span>
+            <span id="ruleNumber" class="invalid">One number</span>
             <span id="ruleSpecial" class="invalid">One special character</span>
           </div>
 
           <div class="field-group">
-            <label for="confirmPassword">Re-confirm Password <span class="required">*</span></label>
+            <label for="confirmPassword">Confirm password <span class="required">*</span></label>
             <div class="password-wrapper">
-              <input type="password" id="confirmPassword" name="confirmPassword" placeholder="********" required>
+              <input type="password" id="confirmPassword" autocomplete="new-password" name="confirmPassword" placeholder="Enter your password" required>
               <button type="button" class="icon-btn" id="toggleConfirmPassword" aria-label="Toggle confirm password visibility">
-                <i class="fas fa-eye"></i>
+                <span class="eye" aria-hidden="true"></span>
               </button>
             </div>
             <small class="field-error" id="confirmPasswordError"></small>
           </div>
 
           <button type="submit" class="primary-btn">Create Account</button>
-          <p class="feedback" id="signupFeedback"></p>
+          <p class="feedback" role="status" aria-live="polite" id="signupFeedback"></p>
         </form>
-
-        <div class="auth-divider"><span>or</span></div>
-        <div id="googleSignupMount" class="google-mount"></div>
-        <p class="google-note">If the Gmail already exists, we sign you in instead of creating a duplicate account.</p>
-
-        <p class="switch-text">
-          Already have an account?
-          <a href="login.html">Sign In now</a>
-        </p>
-      </section>
-    </div>
-  </div>
-
-  <script src="../assets/js/navbar-logo.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="../assets/js/auth-common.js"></script>
-  <script src="../assets/js/signup.js"></script>
-</body>
-</html>
+<p class="switch-text">Already have an account? <a href="login.html">Log in</a></p>
+<p class="privacy-note">Learn how we handle your information in our <a href="privacy.html">privacy policy</a>.</p>
+</section></main>
+<footer><span>Career Prepare Hub</span><a href="privacy.html">Privacy policy</a></footer>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="../assets/js/auth-common.js"></script><script src="../assets/js/signup.js"></script>
+</body></html>

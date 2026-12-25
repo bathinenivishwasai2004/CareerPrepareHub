@@ -45,18 +45,23 @@ function capitalize(word) {
 }
 
 function updateCardsBySpokenLanguage() {
-  const selectedSpokenLanguage = spokenLanguageSelect.value;
+  const selectedSpokenLanguage = spokenLanguageSelect?.value || 'english';
 
   watchButtons.forEach((button) => {
     const domainKey = button.dataset.domainKey;
-    const linkForSelection = videoLinks[domainKey]?.[selectedSpokenLanguage] || '#';
-
-    button.href = linkForSelection;
-    button.textContent = `Open ${capitalize(selectedSpokenLanguage)} Video`;
+    const links = videoLinks[domainKey] || {};
+    const link = links[selectedSpokenLanguage];
+    const fallback = !link || (selectedSpokenLanguage !== 'english' && link === links.english);
+    const url = fallback ? links.english : link;
+    if (url) button.href = url;
+    else button.removeAttribute('href');
+    button.textContent = !url ? 'Video unavailable' : fallback
+      ? 'Open English video (fallback)'
+      : 'Open ' + capitalize(selectedSpokenLanguage) + ' Video';
   });
 }
 
-spokenLanguageSelect.addEventListener('change', updateCardsBySpokenLanguage);
+spokenLanguageSelect?.addEventListener('change', updateCardsBySpokenLanguage);
 
 async function init() {
   try {

@@ -1,14 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap');
 
 :root {
-  --primary: #2563eb;
-  --secondary: #4f46e5;
-  --accent: #38bdf8;
-  --bg: #f8fafc;
+  --primary: #047857;
+  --secondary: #0b0b0c;
+  --accent: #059669;
+  --bg: #ffffff;
   --card: #ffffff;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --border: #e2e8f0;
+  --text: #0b0b0c;
+  --text-muted: #52525b;
+  --border: #dedede;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -69,7 +69,7 @@ body {
   font-weight: 600;
 }
 
-.separator { color: #94a3b8; }
+.separator { color: #71717a; }
 
 .topics-header {
   text-align: center;
@@ -134,8 +134,8 @@ body {
 .lang-link {
   text-decoration: none;
   border: 1px solid var(--border);
-  background: #f8fbff;
-  border-radius: 10px;
+  background: #fafafa;
+  border-radius: 2px;
   padding: 8px;
   color: var(--primary);
   font-size: 0.82rem;
@@ -145,8 +145,8 @@ body {
 }
 
 .lang-link:hover {
-  background: #eaf2ff;
-  border-color: #bfdbfe;
+  background: #ecfdf5;
+  border-color: #059669;
 }
 
 .channel {

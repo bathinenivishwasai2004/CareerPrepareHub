@@ -1,459 +1,131 @@
-// Navigation and scrolling functionality
-document.addEventListener('DOMContentLoaded', function() {
-  const API_BASE_URL = typeof AUTH_API_BASE_URL !== 'undefined' ? AUTH_API_BASE_URL : (window.API_BASE_URL || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port !== '5000' ? 'http://localhost:5000/api' : '/api'));
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('copyrightYear').textContent = new Date().getFullYear();
+  ensureSessionValidity();
+  const API_BASE_URL = AUTH_API_BASE_URL;
+  const currentUser = getCurrentSessionUser();
+  const toggle = document.querySelector('.nav-toggle');
+  const menu = document.getElementById('menu');
+  const profile = document.getElementById('profileCircle');
+  const card = document.getElementById('profileCard');
+  const login = document.getElementById('navLoginBtn');
+  const access = document.getElementById('accessDialog');
+  const editor = document.getElementById('editProfileModal');
+  const form = document.getElementById('editProfileForm');
 
-
-  const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
-
-  const navbar = document.querySelector('.navbar');
-  const navLinks = document.querySelectorAll('.nav-link');
-  const navToggle = document.querySelector('.nav-toggle');
-  const navMenu = document.querySelector('.nav-menu');
-  const navLoginBtn = document.getElementById('navLoginBtn');
-  const profileCircle = document.getElementById('profileCircle');
-  const profileCard = document.getElementById('profileCard');
-  const profileDetails = document.getElementById('profileDetails');
-  const editProfileBtn = document.getElementById('editProfileBtn');
-  const logoutBtn = document.getElementById('logoutBtn');
-  const editProfileModal = document.getElementById('editProfileModal');
-  const editProfileForm = document.getElementById('editProfileForm');
-  const closeModalBtn = document.getElementById('closeModalBtn');
-  const cancelModalBtn = document.getElementById('cancelModalBtn');
-
-  const renderUserProfile = (user) => {
-    profileDetails.innerHTML = `
-      <p><strong>First Name:</strong> ${user.firstname || '-'}</p>
-      <p><strong>Middle Name:</strong> ${user.middlename || '-'}</p>
-      <p><strong>Last Name:</strong> ${user.lastname || '-'}</p>
-      <p><strong>Email:</strong> ${user.email || '-'}</p>
-      <p><strong>Username:</strong> ${user.username || '-'}</p>
-      <p><strong>Phone:</strong> ${user.phone || '-'}</p>
-      <p><strong>Date of Birth:</strong> ${user.dob || '-'}</p>
-      <p><strong>Nationality:</strong> ${user.nationality || '-'}</p>
-      <p><strong>Status:</strong> ${user.status || '-'}</p>
-    `;
-  };
-
-  if (!currentUser) {
-    navLoginBtn.classList.remove('hidden');
-    profileCircle.classList.add('hidden');
-    profileCard.classList.add('hidden');
-  } else {
-    navLoginBtn.classList.add('hidden');
-    profileCircle.classList.remove('hidden');
-
-    const profileInitial =
-      ((currentUser.email || '').trim().charAt(0) ||
-        (currentUser.username || '').trim().charAt(0) ||
-        (currentUser.firstname || '').trim().charAt(0) ||
-        'U').toUpperCase();
-
-    profileCircle.textContent = profileInitial;
-    renderUserProfile(currentUser);
-
-    // Fetch and display Continue Learning widget if user has active roadmap progress
-    const loadContinueLearningWidget = async () => {
-      const widgetEl = document.getElementById('continueLearningWidget');
-      const token = localStorage.getItem('authToken');
-      if (!widgetEl || !token) return;
-
-      try {
-        const res = await fetch(`${API_BASE_URL}/roadmaps/my-progress`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        const progressList = data.data || [];
-
-        if (progressList.length > 0) {
-          // Sort by last accessed
-          const latest = progressList.sort((a, b) => new Date(b.lastAccessedAt) - new Date(a.lastAccessedAt))[0];
-          widgetEl.innerHTML = `
-            <div class="cl-header">
-              <h4><i class="fa-solid fa-fire" style="color: #f59e0b;"></i> Continue Learning</h4>
-              <span style="font-size: 13px; font-weight: 700; color: #2563eb;">${latest.percentage}% Completed</span>
-            </div>
-            <div class="cl-title">${latest.roadmapTitle}</div>
-            <div class="cl-bar-bg">
-              <div class="cl-bar-fill" style="width: ${latest.percentage}%"></div>
-            </div>
-            <a href="roadmap-detail.html?slug=${latest.roadmapSlug}" class="cl-btn">
-              <span>Continue Roadmap</span>
-              <i class="fa-solid fa-arrow-right"></i>
-            </a>
-          `;
-          widgetEl.classList.remove('hidden');
-        }
-      } catch (err) {
-        console.error('Failed to load continue learning widget:', err);
-      }
-    };
-
-    loadContinueLearningWidget();
-
-    profileCircle.addEventListener('click', function (e) {
-      e.stopPropagation();
-      profileCard.classList.toggle('hidden');
-    });
-
-    const openEditModal = () => {
-      const latestUser = JSON.parse(localStorage.getItem('currentUser') || 'null') || currentUser;
-      editProfileForm.firstname.value = latestUser.firstname || '';
-      editProfileForm.middlename.value = latestUser.middlename || '';
-      editProfileForm.lastname.value = latestUser.lastname || '';
-      editProfileForm.email.value = latestUser.email || '';
-      editProfileForm.username.value = latestUser.username || '';
-      editProfileForm.phone.value = latestUser.phone || '';
-      editProfileForm.dob.value = latestUser.dob || '';
-      editProfileForm.nationality.value = latestUser.nationality || '';
-      editProfileForm.status.value = latestUser.status || '';
-
-      profileCard.classList.add('hidden');
-      editProfileModal.classList.remove('hidden');
-    };
-
-    const closeEditModal = () => {
-      editProfileModal.classList.add('hidden');
-    };
-
-    editProfileBtn.addEventListener('click', function () {
-      openEditModal();
-    });
-
-    closeModalBtn.addEventListener('click', closeEditModal);
-    cancelModalBtn.addEventListener('click', closeEditModal);
-
-    editProfileModal.addEventListener('click', function (e) {
-      if (e.target === editProfileModal) {
-        closeEditModal();
-      }
-    });
-
-    editProfileForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-
-      const latestUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
-      if (!latestUser) return;
-
-      const updatedUser = {
-        ...latestUser,
-        firstname: editProfileForm.firstname.value.trim(),
-        middlename: editProfileForm.middlename.value.trim(),
-        lastname: editProfileForm.lastname.value.trim(),
-        email: editProfileForm.email.value.trim(),
-        username: editProfileForm.username.value.trim(),
-        phone: editProfileForm.phone.value.trim(),
-        dob: editProfileForm.dob.value,
-        nationality: editProfileForm.nationality.value.trim(),
-        status: editProfileForm.status.value.trim(),
-      };
-
-      const users = JSON.parse(localStorage.getItem('users') || '[]');
-      const userIndex = users.findIndex(
-        (u) =>
-          ((u.email || '').toLowerCase() === (latestUser.email || '').toLowerCase() && !!latestUser.email) ||
-          (u.username && latestUser.username && u.username === latestUser.username)
-      );
-
-      if (userIndex !== -1) {
-        users[userIndex] = { ...users[userIndex], ...updatedUser };
-        localStorage.setItem('users', JSON.stringify(users));
-      }
-
-      localStorage.setItem('currentUser', JSON.stringify(updatedUser));
-
-      const refreshedInitial =
-        ((updatedUser.email || '').trim().charAt(0) ||
-          (updatedUser.username || '').trim().charAt(0) ||
-          (updatedUser.firstname || '').trim().charAt(0) ||
-          'U').toUpperCase();
-      profileCircle.textContent = refreshedInitial;
-      renderUserProfile(updatedUser);
-      closeEditModal();
-      alert('Profile updated successfully');
-    });
-
-    logoutBtn.addEventListener('click', function () {
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('currentUser');
-      window.location.href = 'home.html';
-    });
+  function setMenu(open) {
+    toggle.setAttribute('aria-expanded', String(open));
+    menu.classList.toggle('active', open);
   }
 
-  document.addEventListener('click', function (e) {
-    if (!profileCard.contains(e.target) && e.target !== profileCircle) {
-      profileCard.classList.add('hidden');
+  function setProfile(open) {
+    profile.setAttribute('aria-expanded', String(open));
+    card.classList.toggle('hidden', !open);
+  }
+
+  toggle.addEventListener('click', () => setMenu(!menu.classList.contains('active')));
+  profile.addEventListener('click', () => setProfile(card.classList.contains('hidden')));
+  document.addEventListener('click', event => {
+    if (!profile.contains(event.target) && !card.contains(event.target)) setProfile(false);
+    if (!toggle.contains(event.target)) setMenu(false);
+    // Keep the homepage public. Prompt only when a guest chooses a practice area.
+    const link = event.target.closest('a[data-practice]');
+    if (link && !getCurrentSessionUser()) {
+      event.preventDefault();
+      access.querySelector('a').href = login.href + '?next=' + encodeURIComponent(link.pathname.split('/').pop());
+      access.showModal();
     }
   });
 
-  // Mobile menu toggle
-  navToggle.addEventListener('click', function() {
-    navMenu.classList.toggle('active');
-    navToggle.classList.toggle('active');
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (menu.classList.contains('active')) {
+      setMenu(false);
+      toggle.focus();
+    }
+    if (!card.classList.contains('hidden')) {
+      setProfile(false);
+      profile.focus();
+    }
   });
 
-  // Close mobile menu when clicking a link
-  navLinks.forEach(link => {
-    link.addEventListener('click', function() {
-      navMenu.classList.remove('active');
-      navToggle.classList.remove('active');
-    });
-  });
-
-  // Smooth scrolling for navigation links
-  navLinks.forEach(link => {
-    link.addEventListener('click', function(e) {
-      const targetId = this.getAttribute('href');
-
-      if (!targetId || !targetId.startsWith('#')) {
-        return;
-      }
-
-      e.preventDefault();
-      const targetSection = document.querySelector(targetId);
-
-      if (targetSection) {
-        const offsetTop = targetSection.offsetTop - 70; // Account for fixed navbar
-        window.scrollTo({
-          top: offsetTop,
-          behavior: 'smooth'
-        });
-      }
-    });
-  });
-
-  // Navbar background change on scroll
-  function updateNavbar() {
-    if (window.scrollY > 50) {
-      navbar.style.background = 'rgba(255, 255, 255, 0.98)';
-      navbar.style.boxShadow = '0 2px 20px rgba(0, 0, 0, 0.15)';
-    } else {
-      navbar.style.background = 'rgba(255, 255, 255, 0.95)';
-      navbar.style.boxShadow = '0 2px 20px rgba(0, 0, 0, 0.1)';
+  function showUser(user) {
+    profile.textContent = (user.email || user.username || user.firstname || 'U').trim().charAt(0).toUpperCase();
+    const details = document.getElementById('profileDetails');
+    details.replaceChildren();
+    for (const input of form.querySelectorAll('input')) {
+      const name = document.createElement('dt');
+      const value = document.createElement('dd');
+      name.textContent = input.labels[0].textContent;
+      value.textContent = user[input.name] || '–';
+      details.append(name, value);
     }
   }
 
-  // Scroll event listeners
-  window.addEventListener('scroll', function() {
-    updateNavbar();
+  async function showProgress() {
+    const token = localStorage.getItem('authToken');
+    if (!token) return;
+    try {
+      const response = await fetch(API_BASE_URL + '/roadmaps/my-progress', {
+        headers: { Authorization: 'Bearer ' + token },
+      });
+      if (!response.ok) return;
+      const { data } = await response.json();
+      const latest = data.sort((a, b) => new Date(b.lastAccessedAt) - new Date(a.lastAccessedAt))[0];
+      if (!latest?.roadmapSlug) return;
+      const widget = document.getElementById('continueLearningWidget');
+      widget.href = '/pages/roadmap-detail.html?slug=' + encodeURIComponent(latest.roadmapSlug);
+      widget.querySelector('strong').textContent = latest.roadmapTitle;
+      widget.querySelector('.percent').textContent = latest.percentage + '%';
+      widget.querySelector('progress').value = latest.percentage;
+      widget.classList.remove('hidden');
+    } catch {
+      // Keep navigation available when progress cannot be loaded.
+    }
+  }
+
+  if (currentUser) {
+    login.classList.add('hidden');
+    profile.classList.remove('hidden');
+    showUser(currentUser);
+    showProgress();
+  }
+
+  document.getElementById('editProfileBtn').addEventListener('click', () => {
+    const user = getCurrentSessionUser();
+    for (const input of form.querySelectorAll('input')) input.value = user[input.name] || '';
+    setProfile(false);
+    editor.showModal();
   });
-
-  // Initialize navbar
-  updateNavbar();
-
-  // Hero section animation
-  const heroContent = document.querySelector('.hero-content');
-  const heroImage = document.querySelector('.hero-image');
-  const typingText = document.getElementById('typing-text');
-  const codeTyping = document.getElementById('code-typing');
-  const codeLines = document.getElementById('code-lines');
-
-  if (heroContent && heroImage) {
-    heroContent.style.opacity = '0';
-    heroContent.style.transform = 'translateX(-50px)';
-    heroContent.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
-
-    heroImage.style.opacity = '0';
-    heroImage.style.transform = 'translateX(50px)';
-    heroImage.style.transition = 'opacity 0.8s ease 0.3s, transform 0.8s ease 0.3s';
-
-    setTimeout(() => {
-      heroContent.style.opacity = '1';
-      heroContent.style.transform = 'translateX(0)';
-      heroImage.style.opacity = '1';
-      heroImage.style.transform = 'translateX(0)';
-
-      // Start typing animation after hero content appears
-      setTimeout(() => {
-        startSubtitleTypingAnimation();
-        startCodeEditorAnimation();
-      }, 800);
-    }, 100);
+  for (const id of ['closeModalBtn', 'cancelModalBtn']) {
+    document.getElementById(id).addEventListener('click', () => editor.close());
   }
+  editor.addEventListener('close', () => profile.focus());
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const previous = getCurrentSessionUser();
+    if (!previous) return;
+    const updated = { ...previous };
+    for (const [name, value] of new FormData(form)) updated[name] = value.trim();
 
-  function escapeHtml(value) {
-    return value
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  }
-
-  // Subheading typing animation
-  function startSubtitleTypingAnimation() {
-    if (!typingText) return;
-
-    const subtitleContainer = document.querySelector('.hero-subtitle-container');
-
-    const quotes = [
-      'Practice with purpose. Prepare for success.',
-      'Build skills that get you hired.',
-      'Crack your next tech interview.'
-    ];
-
-    // Width is controlled by CSS (--hero-typing-width: 48ch) — stable across all quotes.
-
-
-    let quoteIndex = 0;
-    let charIndex = 0;
-    let isDeleting = false;
-
-    function typeWriter() {
-      const currentQuote = quotes[quoteIndex];
-      
-      if (!isDeleting) {
-        // Typing effect
-        typingText.textContent = currentQuote.substring(0, charIndex + 1);
-        charIndex++;
-
-        if (charIndex === currentQuote.length) {
-          // Pause before deleting
-          setTimeout(() => {
-            isDeleting = true;
-            typeWriter();
-          }, 1500);
-          return;
-        }
-      } else {
-        // Deleting effect
-        typingText.textContent = currentQuote.substring(0, charIndex);
-        charIndex--;
-
-        if (charIndex < 0) {
-          // Move to next quote
-          isDeleting = false;
-          quoteIndex = (quoteIndex + 1) % quotes.length;
-          charIndex = 0;
-          setTimeout(typeWriter, 500);
-          return;
-        }
-      }
-
-      // Adjust typing speed
-      const typingSpeed = isDeleting ? 30 : 52;
-      setTimeout(typeWriter, typingSpeed);
+    // Keep the existing browser-local profile and saved user list in sync.
+    const users = JSON.parse(localStorage.getItem('users') || '[]');
+    const index = users.findIndex(user =>
+      (previous.email && user.email?.toLowerCase() === previous.email.toLowerCase()) ||
+      (previous.username && user.username === previous.username)
+    );
+    if (index !== -1) {
+      users[index] = { ...users[index], ...updated };
+      localStorage.setItem('users', JSON.stringify(users));
     }
-
-    typeWriter();
-  }
-
-  // Fake live coding editor animation
-  function startCodeEditorAnimation() {
-    if (!codeTyping || !codeLines) return;
-
-    const codeString = [
-      'public class Career {',
-      '    public static void main(String[] args) {',
-      '        System.out.println("Prepare. Practice. Succeed.");',
-      '    }',
-      '}'
-    ].join('\n');
-
-    const lineCount = codeString.split('\n').length;
-    codeLines.innerHTML = Array.from({ length: lineCount }, (_, index) => `<div>${index + 1}</div>`).join('');
-
-    const tokenRules = [
-      { type: 'string', regex: /^"[^"\\]*(?:\\.[^"\\]*)*"/ },
-      { type: 'keyword', regex: /^(public|class|static|void)\b/ },
-      { type: 'class-name', regex: /^Career\b/ },
-      { type: 'method', regex: /^(main|println)\b/ },
-      { type: 'type', regex: /^String\b/ },
-      { type: 'variable', regex: /^args\b/ },
-      { type: 'punctuation', regex: /^[.(){}\[\];,]/ }
-    ];
-
-    const renderCode = (text) => {
-      let remaining = text;
-      let html = '';
-
-      while (remaining.length > 0) {
-        let matched = false;
-
-        for (const { type, regex } of tokenRules) {
-          const match = remaining.match(regex);
-          if (match) {
-            html += `<span class="code-token ${type}">${escapeHtml(match[0])}</span>`;
-            remaining = remaining.slice(match[0].length);
-            matched = true;
-            break;
-          }
-        }
-
-        if (!matched) {
-          html += escapeHtml(remaining[0]);
-          remaining = remaining.slice(1);
-        }
-      }
-
-      codeTyping.innerHTML = `${html}<span class="code-token cursor">|</span>`;
-    };
-
-    let index = 0;
-    let deleting = false;
-
-    function tick() {
-      const visibleText = deleting
-        ? codeString.slice(0, index)
-        : codeString.slice(0, index + 1);
-
-      renderCode(visibleText);
-
-      if (!deleting) {
-        index += 1;
-        if (index >= codeString.length) {
-          deleting = true;
-          setTimeout(tick, 1800);
-          return;
-        }
-      } else {
-        index -= 1;
-        if (index <= 0) {
-          deleting = false;
-          index = 0;
-          setTimeout(tick, 550);
-          return;
-        }
-      }
-
-      const delay = deleting ? 18 : codeString[index] === '\n' ? 180 : 42;
-      setTimeout(tick, delay);
-    }
-
-    tick();
-  }
-
-  const stats = document.querySelectorAll('.stat h3');
-  const statsObserver = new IntersectionObserver(function(entries) {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const target = entry.target;
-        const targetNumber = parseInt(target.textContent.replace(/[^0-9]/g, ''));
-        animateCounter(target, 0, targetNumber, 2000);
-        statsObserver.unobserve(target);
-      }
-    });
-  }, { threshold: 0.5 });
-
-  stats.forEach(stat => {
-    statsObserver.observe(stat);
+    localStorage.setItem('currentUser', JSON.stringify(updated));
+    showUser(updated);
+    editor.close();
+    setProfile(true);
   });
-
-  function animateCounter(element, start, end, duration) {
-    const startTime = performance.now();
-
-    function updateCounter(currentTime) {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-
-      const current = Math.floor(start + (end - start) * progress);
-      element.textContent = current.toLocaleString() + (element.textContent.includes('+') ? '+' : '');
-
-      if (progress < 1) {
-        requestAnimationFrame(updateCounter);
-      }
-    }
-
-    requestAnimationFrame(updateCounter);
-  }
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    clearSession();
+    location.assign('/pages/home.html');
+  });
 
   // ---------------- Aptitude Section Logic ----------------
   // This powers: data loading, option selection, show-answer confirmation modal,
@@ -638,7 +310,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const loadAptitudeQuestions = async () => {
       try {
         setStatus('');
-        const response = await fetch(`${API_BASE_URL}/aptitude`);
+        const response = await fetch(`${API_BASE_URL}/aptitude`, {
+          headers: localStorage.getItem('authToken') ? { Authorization: 'Bearer ' + localStorage.getItem('authToken') } : {},
+        });
         if (!response.ok) {
           throw new Error(`Could not load dataset (HTTP ${response.status})`);
         }
@@ -705,20 +379,4 @@ document.addEventListener('DOMContentLoaded', function() {
 
     loadAptitudeQuestions();
   }
-
-  // FAQ Accordion
-  const faqQuestions = document.querySelectorAll('.faq-question');
-
-  faqQuestions.forEach((question) => {
-    question.addEventListener('click', () => {
-      const item = question.closest('.faq-item');
-      const icon = question.querySelector('.faq-icon');
-      const isOpen = item.classList.contains('active');
-
-      item.classList.toggle('active', !isOpen);
-      question.setAttribute('aria-expanded', String(!isOpen));
-      icon.textContent = isOpen ? '+' : '-';
-    });
-  });
-
 });

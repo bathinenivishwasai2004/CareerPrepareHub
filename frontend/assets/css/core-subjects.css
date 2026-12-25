@@ -181,3 +181,6 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.subject-card .card-content { flex: 1; }
+.subject-card .watch-btn { margin-top: auto; }

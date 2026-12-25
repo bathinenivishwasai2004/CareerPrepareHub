@@ -1326,3 +1326,9 @@ body.signup-page {
 .forgot-card label { display: block; text-align: left; font-weight: 600; font-size: 14px; margin: 16px 0 8px; color: #000; }
 .forgot-card .toggle-password { border: 0; background: transparent; padding: 10px; }
 .forgot-card { border-radius: 2px; box-shadow: none; }
+
+@media (max-width: 480px) {
+  .interview-navbar { position: sticky; height: auto; }
+  .interview-navbar .nav-container { height: auto; min-height: 62px; }
+  .interview-navbar + .page-wrap { padding-top: 28px; }
+}

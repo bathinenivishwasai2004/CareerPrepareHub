@@ -29,30 +29,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     status.classList.toggle('hidden', !message);
   }
 
-  function topicImage(topic) {
-    const esc = (value) => String(value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-
-    const short = topic.length > 28 ? `${topic.slice(0, 28)}…` : topic;
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 480'>
-      <defs>
-        <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
-          <stop offset='0%' stop-color='#1d4ed8'/>
-          <stop offset='100%' stop-color='#38bdf8'/>
-        </linearGradient>
-      </defs>
-      <rect width='900' height='480' fill='url(#g)'/>
-      <circle cx='760' cy='110' r='180' fill='rgba(255,255,255,0.12)'/>
-      <circle cx='120' cy='420' r='170' fill='rgba(255,255,255,0.1)'/>
-      <text x='50%' y='50%' fill='white' font-family='Inter,Arial,sans-serif' font-size='44' text-anchor='middle' dominant-baseline='middle'>${esc(short)}</text>
-    </svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  }
-
   function buildEnglishLink(langData = {}) {
     const item = langData.English;
     if (!item) return '';
@@ -84,7 +60,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       const desc = descriptions[topic] || 'Topic resource available in English.';
       return `
         <article class="topic-card">
-          <img class="topic-image" src="${topicImage(topic)}" alt="${topic} aptitude topic" loading="lazy">
           <div class="topic-body">
             <h3>${topic}</h3>
             <p>${desc}</p>

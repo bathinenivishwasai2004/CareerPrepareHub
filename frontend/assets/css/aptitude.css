@@ -334,9 +334,9 @@ body {
 }
 
 .aptitude-btn.secondary {
-  background: #0b0b0c;
-  border-color: #0b0b0c;
-  color: #fff;
+  background: #fff;
+  border-color: #bdbdbd;
+  color: #000;
 }
 
 .aptitude-btn.ghost {
@@ -457,3 +457,4 @@ body {
     grid-template-columns: 1fr;
   }
 }
+.aptitude-btn.secondary:hover { background: #fff; border-color: #059669; }

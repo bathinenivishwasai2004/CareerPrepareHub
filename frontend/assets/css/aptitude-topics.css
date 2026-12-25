@@ -173,3 +173,4 @@ body {
   .topic-grid { grid-template-columns: 1fr; }
   .topic-links { grid-template-columns: 1fr; }
 }
+.topic-card { border-top: 2px solid #059669; }

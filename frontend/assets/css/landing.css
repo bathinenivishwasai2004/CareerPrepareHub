@@ -320,3 +320,24 @@ input { display: block; width: 100%; margin-top: 4px; border: 1px solid #aaa; bo
   .library a { flex-direction: column; align-items: flex-start; }
   .legal a { padding-left: 0; }
 }
+
+/* Signed-in learning dashboard */
+.dashboard { padding-block: clamp(48px, 6vw, 88px); border-top: 1px solid var(--line); }
+.dashboard-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+.dashboard-heading h2 { font-size: clamp(30px, 4vw, 48px); margin: 6px 0 12px; }
+.dashboard-heading p:last-child { color: #52525b; max-width: 52ch; }
+.dashboard-heading .button { border: 1px solid var(--line); flex: none; }
+.eyebrow { color: #047857; font-size: 12px; font-weight: 750; letter-spacing: .08em; }
+.dashboard-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block: 32px 16px; }
+.dashboard-stats > div, .dashboard-detail > div { border: 1px solid var(--line); padding: clamp(20px, 3vw, 30px); background: #fff; }
+.dashboard-stats strong { display: block; font-size: clamp(36px, 6vw, 64px); line-height: 1; letter-spacing: -.05em; color: #0b0b0c; }
+.dashboard-stats span { display: block; margin-top: 12px; color: #52525b; }
+.dashboard-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.dashboard-detail h3 { font-size: 20px; margin: 0 0 20px; }
+.dashboard-detail p { color: #52525b; }
+.dashboard-roadmap-link { display: inline-block; margin-top: 20px; color: #047857; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.dashboard-coding-list { margin: 0; padding-left: 24px; }
+.dashboard-coding-list li { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.dashboard-coding-list a:hover { color: #047857; text-decoration: underline; }
+@media (max-width: 700px) { .dashboard-heading { display: block; } .dashboard-heading .button { margin-top: 20px; } .dashboard-detail { grid-template-columns: 1fr; } }
+@media (max-width: 370px) { .dashboard-stats { gap: 8px; } .dashboard-stats > div { padding: 16px; } .dashboard-stats strong { font-size: 34px; } }

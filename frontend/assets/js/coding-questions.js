@@ -770,6 +770,12 @@ function resolvePreferredQuestionIndex(questions) {
     return 0;
   }
 
+  const linkedId = new URLSearchParams(window.location.search).get('questionId');
+  if (linkedId) {
+    const linkedIndex = questions.findIndex((question) => question._id === linkedId);
+    if (linkedIndex >= 0) return linkedIndex;
+  }
+
   const persisted = loadPersistedQuestionSelection();
   const total = questions.length;
 

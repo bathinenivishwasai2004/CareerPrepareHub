@@ -1,4 +1,5 @@
 import cors from 'cors';
+import dashboardRoutes from './routes/dashboard.routes.js';
 import express from 'express';
 import helmet from 'helmet';
 import hpp from 'hpp';
@@ -112,6 +113,7 @@ app.use('/api', executionRoutes);
 app.use('/api/interviews', interviewRoutes);
 app.use('/api/roadmaps', roadmapRoutes);
 app.use('/api/user', userRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 app.get('/', (_req, res) => {
   res.sendFile(path.join(frontendRoot, 'pages', 'home.html'));

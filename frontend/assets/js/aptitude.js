@@ -264,7 +264,7 @@ document.addEventListener('DOMContentLoaded', () => {
     openAnswerModal();
   });
 
-  els.submitAnswerBtn.addEventListener('click', () => {
+  els.submitAnswerBtn.addEventListener('click', async () => {
     const question = state.filteredQuestions[state.currentIndex];
     if (!question) return;
 
@@ -273,6 +273,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!selectedAnswer) {
       setSubmitFeedback('Please select an option before submitting.', 'info');
       return;
+    }
+
+    const token = localStorage.getItem('authToken');
+    if (token && question._id) {
+      els.submitAnswerBtn.disabled = true;
+      try {
+        const response = await fetch(`${API_BASE_URL}/dashboard/aptitude-attempts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ questionId: question._id, answer: selectedAnswer }),
+        });
+        if (!response.ok) throw new Error('Could not save your answer');
+      } catch (_error) {
+        setSubmitFeedback('Could not save your answer. Please try again.', 'info');
+        els.submitAnswerBtn.disabled = false;
+        return;
+      }
+      els.submitAnswerBtn.disabled = false;
     }
 
     if (selectedAnswer === question.answer) {

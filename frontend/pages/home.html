@@ -105,7 +105,13 @@
       </a>
     </nav>
 
-    <section class="faq" id="faq" aria-labelledby="faq-title">
+    <section class="dashboard hidden" id="dashboard" aria-labelledby="dashboard-title">
+      <div class="dashboard-heading"><div><p class="eyebrow">YOUR PROGRESS</p><h2 id="dashboard-title">Your dashboard</h2><p>Correct answers and accepted submissions from your practice.</p></div><a class="button" href="/pages/roadmap.html">Browse roadmaps</a></div>
+      <div class="dashboard-stats"><div><strong id="aptitudeSolvedCount">0</strong><span>Aptitude solved</span></div><div><strong id="codingSolvedCount">0</strong><span>Coding solved</span></div></div>
+      <div class="dashboard-detail"><div><h3>Current roadmap</h3><p id="dashboardRoadmapStatus">Loading roadmap…</p><a id="dashboardRoadmapLink" class="dashboard-roadmap-link hidden" href="/pages/roadmap.html">Continue roadmap →</a></div><div><h3>Last 10 solved coding questions</h3><p id="dashboardCodingStatus">Loading solved questions…</p><ol id="dashboardCodingList" class="dashboard-coding-list"></ol></div></div>
+    </section>
+
+    <section class="faq hidden" id="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">Frequently asked questions</h2>
       <div>
         <details>

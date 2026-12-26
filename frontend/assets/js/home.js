@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('copyrightYear').textContent = new Date().getFullYear();
   ensureSessionValidity();
   const API_BASE_URL = AUTH_API_BASE_URL;
-  const currentUser = getCurrentSessionUser();
+  const currentUser = localStorage.getItem('authToken') ? getCurrentSessionUser() : null;
   const toggle = document.querySelector('.nav-toggle');
   const menu = document.getElementById('menu');
   const profile = document.getElementById('profileCircle');
@@ -61,25 +61,44 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  async function showProgress() {
+  async function loadDashboard() {
     const token = localStorage.getItem('authToken');
     if (!token) return;
+    const headers = { Authorization: 'Bearer ' + token };
     try {
-      const response = await fetch(API_BASE_URL + '/roadmaps/my-progress', {
-        headers: { Authorization: 'Bearer ' + token },
-      });
-      if (!response.ok) return;
+      const response = await fetch(API_BASE_URL + '/dashboard', { headers });
+      if (!response.ok) throw new Error('Dashboard unavailable');
       const { data } = await response.json();
-      const latest = data.sort((a, b) => new Date(b.lastAccessedAt) - new Date(a.lastAccessedAt))[0];
-      if (!latest?.roadmapSlug) return;
-      const widget = document.getElementById('continueLearningWidget');
-      widget.href = '/pages/roadmap-detail.html?slug=' + encodeURIComponent(latest.roadmapSlug);
-      widget.querySelector('strong').textContent = latest.roadmapTitle;
-      widget.querySelector('.percent').textContent = latest.percentage + '%';
-      widget.querySelector('progress').value = latest.percentage;
-      widget.classList.remove('hidden');
+      if (!data) throw new Error('Missing dashboard data');
+      document.getElementById('aptitudeSolvedCount').textContent = data.aptitudeSolvedCount ?? 0;
+      document.getElementById('codingSolvedCount').textContent = data.codingSolvedCount ?? 0;
+      const roadmap = data.currentRoadmap;
+      document.getElementById('dashboardRoadmapStatus').textContent = roadmap ? roadmap.title + ' · ' + roadmap.percentage + '% complete' : 'No roadmap started yet.';
+      if (roadmap?.slug) {
+        const widget = document.getElementById('continueLearningWidget');
+        widget.href = '/pages/roadmap-detail.html?slug=' + encodeURIComponent(roadmap.slug);
+        widget.querySelector('strong').textContent = roadmap.title;
+        widget.querySelector('.percent').textContent = roadmap.percentage + '%';
+        widget.querySelector('progress').value = roadmap.percentage;
+        widget.classList.remove('hidden');
+        const link = document.getElementById('dashboardRoadmapLink');
+        link.href = '/pages/roadmap-detail.html?slug=' + encodeURIComponent(roadmap.slug);
+        link.classList.remove('hidden');
+      }
+      const list = document.getElementById('dashboardCodingList');
+      const recent = Array.isArray(data.recentCodingQuestions) ? data.recentCodingQuestions.slice(0, 10) : [];
+      document.getElementById('dashboardCodingStatus').textContent = recent.length ? '' : 'No coding questions solved yet.';
+      list.replaceChildren(...recent.map(question => {
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = '/pages/coding-questions.html?questionId=' + encodeURIComponent(question.id);
+        link.textContent = question.title;
+        item.append(link);
+        return item;
+      }));
     } catch {
-      // Keep navigation available when progress cannot be loaded.
+      document.getElementById('dashboardRoadmapStatus').textContent = 'Could not load roadmap progress.';
+      document.getElementById('dashboardCodingStatus').textContent = 'Could not load solved questions.';
     }
   }
 
@@ -87,7 +106,14 @@ document.addEventListener('DOMContentLoaded', () => {
     login.classList.add('hidden');
     profile.classList.remove('hidden');
     showUser(currentUser);
-    showProgress();
+    document.getElementById('faq').classList.add('hidden');
+    document.getElementById('dashboard').classList.remove('hidden');
+    const footerFaq = document.querySelector('footer a[href="#faq"]');
+    footerFaq.href = '#dashboard';
+    footerFaq.textContent = 'Dashboard';
+    loadDashboard();
+  } else {
+    document.getElementById('faq').classList.remove('hidden');
   }
 
   document.getElementById('editProfileBtn').addEventListener('click', () => {

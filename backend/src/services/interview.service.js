@@ -105,7 +105,7 @@ export const createSession = async (userId, {
     candidateAnswer: '',
   });
 
-  // Do not persist a session (or resume context) until Gemini returns a question.
+  // Only persist once the opener is ready, regardless of its source.
   const session = new InterviewSession({
     userId: userOid, interviewType, mode, selectedTopics, difficulty, questionLimit,
     useResume: Boolean(useResume || needsResume),
@@ -143,6 +143,7 @@ export const createSession = async (userId, {
     useResume: session.useResume,
     currentQuestionNumber: 1,
     status: session.status,
+    startedAt: session.startedAt,
     firstQuestion: {
       messageId: String(message._id),
       content: aiResult.nextQuestion,

@@ -16,6 +16,7 @@
  */
 
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { pickOpener } from './interviewOpeners.js';
 import { env } from '../config/env.js';
 import logger from '../logger/index.js';
 import { ApiError } from '../middleware/error.middleware.js';
@@ -231,6 +232,11 @@ export const generateNextQuestion = async ({
   candidateAnswer,
 }) => {
   const genAI = getGenAI();
+
+  if (interviewType === 'Technical' && currentQuestionNumber === 0 && !resumeContext?.trim()) {
+    const opener = pickOpener(selectedTopics, difficulty);
+    if (opener) return opener;
+  }
 
   const systemPrompt = buildSystemPrompt({
     interviewType,

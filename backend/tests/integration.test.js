@@ -208,6 +208,35 @@ suite('isolated API and worker', () => {
     expect(history.body.data).toMatchObject([{ status: 'completed', overallScore: 82 }]);
   });
 
+  test('technical interview opens without generation and uses the saved opener for AI follow-up and report', async () => {
+    const { default: sign } = await import('../src/utils/generateToken.js');
+    const auth = 'Bearer ' + sign({ _id: new mongoose.Types.ObjectId() });
+    const post = path => api.post('/api/interviews' + path).set('Authorization', auth);
+    process.env.GEMINI_API_KEY = 'fixture-key';
+    generate.mockReset();
+    const options = { interviewType: 'Technical', selectedTopics: ['Java'], difficulty: 'Beginner', useResume: false };
+    const start = await post('').send(options).expect(201);
+    const { sessionId, firstQuestion } = start.body.data;
+    expect(firstQuestion.content).toMatch(/JVM/);
+    expect(generate).not.toHaveBeenCalled();
+    const url = '/' + sessionId;
+    const restored = await api.get('/api/interviews' + url).set('Authorization', auth).expect(200);
+    expect(restored.body.data.messages[0].content).toBe(firstQuestion.content);
+    const reply = value => ({ response: { text: () => JSON.stringify(value) } });
+    generate.mockResolvedValueOnce(reply({ nextQuestion: 'How does Java manage memory?' }))
+      .mockResolvedValueOnce(reply({ overallScore: 80 }))
+      .mockResolvedValueOnce(reply({ nextQuestion: 'Tell me about your resume project.' }));
+    await post(url + '/messages').send({ answer: 'The JVM runs Java bytecode.' }).expect(200);
+    expect(generate.mock.calls[0][0]).toContain(firstQuestion.content);
+    await post(url + '/end').expect(200);
+    expect(generate.mock.calls[1][0]).toContain(firstQuestion.content);
+    const { generateNextQuestion } = await import('../src/services/aiInterviewer.service.js');
+    const personalized = await generateNextQuestion({ ...options, currentQuestionNumber: 0, questionLimit: 5,
+      previousQuestions: [], conversationHistory: [], resumeContext: 'Built a Java project for managing library loans and reservations.' });
+    expect(personalized.nextQuestion).toContain('resume project');
+    expect(generate).toHaveBeenCalledTimes(3);
+  });
+
   test('interview failures leave no empty sessions, hide old failed starts and allow retry', async () => {
     const { default: sign } = await import('../src/utils/generateToken.js');
     const { InterviewSession, InterviewMessage } = await import('../src/models/interview.model.js');

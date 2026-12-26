@@ -313,16 +313,32 @@
     clearInterval(recordTimerInterval);
   });
 
-  // ── Load existing session ──
+  function takeOpeningQuestion() {
+    try {
+      const raw = sessionStorage.getItem('interviewStart');
+      if (!raw) return null;
+      sessionStorage.removeItem('interviewStart');
+      const data = JSON.parse(raw);
+      if (!data?.owner || data.owner !== (user.id || user._id) || data.sessionId !== sessionId ||
+          !(data.expires > Date.now()) || !Array.isArray(data.selectedTopics) ||
+          typeof data.question !== 'string' || !data.question.trim()) return null;
+      return { ...data, currentQuestionNumber: 1, status: 'in_progress',
+        messages: [{ role: 'interviewer', content: data.question, questionNumber: 1 }] };
+    } catch { return null; }
+  }
+
+  // Reloads, history links and unavailable browser storage use the authenticated API.
   async function loadSession() {
     try {
-      const res = await fetch(`${API}/interviews/${sessionId}`, {
-        headers: { 'Authorization': `Bearer ${getToken()}` },
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Session not found');
-
-      session = data.data;
+      session = takeOpeningQuestion();
+      if (!session) {
+        const res = await fetch(`${API}/interviews/${sessionId}`, {
+          headers: { 'Authorization': `Bearer ${getToken()}` },
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Session not found');
+        session = data.data;
+      }
 
       // Populate sidebar
       sideType.textContent = session.interviewType;

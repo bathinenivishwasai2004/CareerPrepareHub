@@ -309,13 +309,17 @@
 
   // ── Start interview ──
   const startLabel = startBtn.innerHTML;
+  let progressTimer;
+  startBtn.setAttribute('aria-live', 'polite');
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
+    clearInterval(progressTimer);
     // Back from a session restores the setup form as it was during the POST.
     startBtn.disabled = !voiceSupported;
     startBtn.innerHTML = startLabel;
   });
   startBtn.addEventListener('click', async () => {
+    if (startBtn.disabled) return;
     clearError();
     const isResumeMode = RESUME_REQUIRED_TYPES.includes(interviewType);
 
@@ -336,7 +340,15 @@
     }
 
     startBtn.disabled = true;
-    startBtn.innerHTML = '<span class="spinner"></span> Creating Interview...';
+    const started = Date.now();
+    const showProgress = () => {
+      const seconds = Math.floor((Date.now() - started) / 1000);
+      const label = seconds >= 10 ? 'Still preparing your interview' :
+        isResumeMode ? 'Preparing your résumé interview' : 'Preparing your first question';
+      startBtn.innerHTML = `<span class="spinner"></span> ${label}… ${seconds}s`;
+    };
+    showProgress();
+    progressTimer = setInterval(showProgress, 2000);
 
     try {
       let res;
@@ -388,6 +400,18 @@
       const sessionId = data.data?.sessionId;
       if (!sessionId) throw new Error('No session ID returned');
 
+      // One navigation only. Never copy credentials or résumé data.
+      const owner = user.id || user._id;
+      if (owner && data.data.firstQuestion?.content) {
+        const { interviewType, selectedTopics, difficulty, questionLimit, startedAt, firstQuestion } = data.data;
+        try {
+          sessionStorage.setItem('interviewStart', JSON.stringify({
+            owner, sessionId, expires: Date.now() + 30000, interviewType, selectedTopics,
+            difficulty, questionLimit, startedAt, question: firstQuestion.content,
+          }));
+        } catch { /* The session page can load directly from the API. */ }
+      }
+      startBtn.textContent = 'Opening interview…';
       window.location.href = `mock-interview-session.html?session=${sessionId}`;
     } catch (err) {
       showError(err.message || 'Something went wrong. Please try again.');
@@ -399,6 +423,8 @@
       retry.textContent = 'Retry';
       retry.addEventListener('click', () => startBtn.click());
       errorBanner.append(retry);
+    } finally {
+      clearInterval(progressTimer);
     }
   });
 

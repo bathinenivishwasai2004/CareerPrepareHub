@@ -33,6 +33,50 @@ test('coding filters wait for the catalog and switch questions without downloadi
   expect(fetch.mock.calls.filter(([url]) => url.includes('/coding?'))).toHaveLength(1);
 });
 
+test('interview openers cover every default topic at all three levels', async () => {
+  const { pickOpener } = await import('../src/services/interviewOpeners.js');
+  const topics = vm.runInNewContext(script('mock-interview').match(/const TOPICS = (\[[^\]]+\])/)[1]);
+  expect(topics).toHaveLength(19);
+  for (const topic of topics) {
+    const questions = ['Beginner', 'Intermediate', 'Advanced'].map(level => pickOpener([topic], level).nextQuestion);
+    expect(new Set(questions).size).toBe(3);
+  }
+  expect(pickOpener(['Custom'], 'Advanced')).toBeNull();
+});
+
+test('interview uses a one-time opener only for the right account and session', async () => {
+  const html = readFileSync(new URL('../../frontend/pages/mock-interview-session.html', import.meta.url), 'utf8');
+  const element = () => ({
+    classList: { add() {}, remove() {}, toggle() {} }, style: {}, setAttribute() {},
+    querySelector: () => null, appendChild() {}, addEventListener() {},
+  });
+  const controls = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m => [m[1], element()]));
+  const document = { getElementById: id => controls[id], createElement: element };
+  const window = { location: new URL('http://localhost/?session=abc'), SpeechRecognition: class {},
+    addEventListener() {}, scrollTo() {} };
+  const localStorage = { getItem: key => key === 'authToken' ? 'fixture' : '{"id":"me"}' };
+  const start = { owner: 'me', sessionId: 'abc', expires: Date.now()+30000, question: 'Explain the JVM.',
+    selectedTopics: ['Java'], questionLimit: 50 };
+  let raw = JSON.stringify(start);
+  const sessionStorage = { getItem: () => raw, removeItem: () => { raw = null; } };
+  const fetch = jest.fn(async () => ({ ok: true, json: async () => ({ data: { ...start, currentQuestionNumber: 2 } }) }));
+  const load = async () => {
+    vm.runInNewContext(script('mock-interview-session'), { document, window, localStorage, sessionStorage,
+      fetch, URLSearchParams, AUTH_API_BASE_URL: '/api', setInterval: jest.fn(), clearInterval: jest.fn() });
+    await new Promise(resolve => setImmediate(resolve));
+  };
+  await load();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(controls.qCounter.textContent).toBe('Question 1 of 50');
+  expect(raw).toBeNull();
+  for (const diff of [null, {owner:'other'}, {sessionId:'other'}, {expires:0}]) {
+    raw = diff && JSON.stringify({ ...start, ...diff });
+    await load();
+    expect(controls.qCounter.textContent).toBe('Question 2 of 50');
+  }
+  expect(fetch).toHaveBeenCalledTimes(4);
+});
+
 test('voice interview requires final speech and retains it through a failed submit', async () => {
   const html = readFileSync(new URL('../../frontend/pages/mock-interview-session.html', import.meta.url), 'utf8');
   expect(html).not.toMatch(/<textarea|contenteditable|switchToTextBtn|answerInput/i);

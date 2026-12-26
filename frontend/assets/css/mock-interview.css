@@ -333,10 +333,10 @@ body {
 .report-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; justify-content: center; }
 
 /* Conversation log toggle */
-.conv-toggle { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.conv-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; cursor: pointer; background: transparent; color: inherit; font: inherit; border: 0; padding: 8px 0; }
 .conv-toggle-icon { transition: transform 0.2s; }
 .conv-toggle.open .conv-toggle-icon { transform: rotate(180deg); }
-.conv-log { display: none; margin-top: 16px; }
+.conv-log { display: none; margin-top: 16px; overflow-wrap: anywhere; }
 .conv-log.open { display: block; }
 .conv-msg { padding: 12px 0; border-bottom: 1px solid var(--border); }
 .conv-msg:last-child { border-bottom: none; }

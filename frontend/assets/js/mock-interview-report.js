@@ -174,7 +174,7 @@
       commSection.innerHTML = `
         <div class="card-title"><i class="fa-solid fa-comment-dots"></i> AI Communication Assessment</div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">
-          <i class="fa-solid fa-info-circle"></i> Based on <strong>written text analysis</strong> — clarity, structure, vocabulary, and completeness of your written answers. Not voice, pronunciation, or facial expressions.
+          <i class="fa-solid fa-info-circle"></i> This assessment uses the transcript to evaluate clarity, structure, vocabulary and completeness. It does not assess pronunciation or tone.
         </p>
         <div id="commBars">
           ${commEntries.map(([key, val]) => `
@@ -285,9 +285,10 @@
     const convToggleBtn = document.getElementById('convToggleBtn');
     if (convToggleBtn && convLog) {
       convToggleBtn.addEventListener('click', () => {
-        convLog.classList.toggle('hidden');
+        const expanded = convLog.classList.toggle('open');
+        convToggleBtn.classList.toggle('open', expanded);
+        convToggleBtn.setAttribute('aria-expanded', String(expanded));
       });
-      convLog.classList.add('hidden'); // hidden by default
     }
 
     if (loadingEl) loadingEl.classList.add('hidden');

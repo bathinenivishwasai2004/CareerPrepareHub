@@ -102,8 +102,8 @@ test('voice interview requires final speech and retains it through a failed subm
 test('interview history links to a read-only report and renders its transcript', async () => {
   const elements = {};
   const element = () => ({
-    classList: { add: jest.fn(), remove: jest.fn() }, style: {},
-    parentNode: { insertBefore: jest.fn() }, addEventListener: jest.fn(),
+    classList: { add: jest.fn(), remove: jest.fn(), toggle: jest.fn() }, style: {},
+    parentNode: { insertBefore: jest.fn() }, addEventListener: jest.fn(), setAttribute: jest.fn(),
   });
   const document = { getElementById: id => elements[id] ??= element(), createElement: element };
   const window = { location: new URL('http://localhost/mock-interview-report.html?session=abc') };
@@ -122,6 +122,13 @@ test('interview history links to a read-only report and renders its transcript',
   expect(elements.historyGrid.innerHTML).toContain('mock-interview-report.html?session=abc');
   expect(elements.overallScoreVal.textContent).toBe(82);
   expect(elements.convLog.innerHTML).toContain('Example answer');
+  const toggle = elements.convToggleBtn.addEventListener.mock.calls.find(([event]) => event === 'click')[1];
+  for (const expanded of [true, false]) {
+    elements.convLog.classList.toggle.mockReturnValueOnce(expanded);
+    toggle();
+    expect(elements.convLog.classList.toggle).toHaveBeenLastCalledWith('open');
+    expect(elements.convToggleBtn.setAttribute).toHaveBeenLastCalledWith('aria-expanded', String(expanded));
+  }
   expect(elements.reportContent.classList.remove).toHaveBeenCalledWith('hidden');
 });
 

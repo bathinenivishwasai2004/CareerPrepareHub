@@ -4,6 +4,91 @@ import vm from 'node:vm';
 
 const script = name => readFileSync(new URL('../../frontend/assets/js/' + name + '.js', import.meta.url), 'utf8');
 
+test('voice interview requires final speech and retains it through a failed submit', async () => {
+  const html = readFileSync(new URL('../../frontend/pages/mock-interview-session.html', import.meta.url), 'utf8');
+  expect(html).not.toMatch(/<textarea|contenteditable|switchToTextBtn|answerInput/i);
+  const element = () => ({
+    classList: { add: jest.fn(), remove: jest.fn(), toggle: jest.fn() }, style: {},
+    setAttribute: jest.fn(), querySelector: () => null, appendChild: jest.fn(),
+    addEventListener(event, handler) { this[event] = handler; },
+  });
+  const controls = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m => [m[1], element()]));
+  const document = { getElementById: id => controls[id], createElement: element };
+  let engine;
+  class SpeechRecognition {
+    start() { engine = this; this.onstart(); }
+    stop() { this.onend(); }
+    speak(transcript, isFinal) { this.onresult({ results: [{ isFinal, 0: { transcript } }] }); }
+  }
+  const window = { location: new URL('http://localhost/?session=abc'), SpeechRecognition,
+    addEventListener: jest.fn(), scrollTo: jest.fn() };
+  const localStorage = { getItem: key => key === 'authToken' ? 'fixture' : '{}' };
+  const fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { mode: 'text', currentQuestionNumber: 1,
+      questionLimit: 2, messages: [{ role: 'interviewer', content: 'Explain arrays.' }] } }) })
+    .mockResolvedValueOnce({ ok: false, json: async () => ({ message: 'Please retry.' }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ data: {
+      currentQuestionNumber: 2, nextQuestion: { content: 'Explain indexing.' },
+    } }) });
+  vm.runInNewContext(script('mock-interview-session'), { document, window, localStorage, fetch, URLSearchParams,
+    AUTH_API_BASE_URL: '/api', setInterval: jest.fn(), clearInterval: jest.fn() });
+  await new Promise(resolve => setImmediate(resolve));
+  const { micRecordBtn, submitVoiceAnswerBtn, voiceTranscript, retryMicBtn } = controls;
+  expect(submitVoiceAnswerBtn.disabled).toBe(true);
+  micRecordBtn.click();
+  engine.onerror({ error: 'not-allowed' });
+  engine.onend();
+  expect(controls.voiceErrorMsg.textContent).toMatch(/Allow microphone/);
+  retryMicBtn.click();
+  engine.speak('Partial', false);
+  micRecordBtn.click();
+  expect(submitVoiceAnswerBtn.disabled).toBe(true);
+  micRecordBtn.click();
+  engine.speak('First attempt', true);
+  micRecordBtn.click();
+  controls.reRecordBtn.click();
+  engine.onresult({ results: [
+    { isFinal: true, 0: { transcript: 'Arrays store elements.' } },
+    { isFinal: false, 0: { transcript: 'unfinished' } },
+  ] });
+  expect(submitVoiceAnswerBtn.disabled).toBe(true);
+  micRecordBtn.click();
+  expect(submitVoiceAnswerBtn.disabled).toBe(false);
+  await submitVoiceAnswerBtn.click();
+  expect(voiceTranscript.textContent).toBe('Arrays store elements.');
+  await submitVoiceAnswerBtn.click();
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ answer: 'Arrays store elements.' });
+  expect(voiceTranscript.textContent).toBe('');
+  expect(controls.qCounter.textContent).toBe('Question 2 of 2');
+  expect(submitVoiceAnswerBtn.disabled).toBe(true);
+});
+
+test('interview history links to a read-only report and renders its transcript', async () => {
+  const elements = {};
+  const element = () => ({
+    classList: { add: jest.fn(), remove: jest.fn() }, style: {},
+    parentNode: { insertBefore: jest.fn() }, addEventListener: jest.fn(),
+  });
+  const document = { getElementById: id => elements[id] ??= element(), createElement: element };
+  const window = { location: new URL('http://localhost/mock-interview-report.html?session=abc') };
+  const localStorage = { getItem: key => key === 'authToken' ? 'fixture' : '{}' };
+  const data = { sessionId: 'abc', status: 'completed', selectedTopics: ['Java'], overallScore: 82,
+    report: { summary: 'Good explanation.', strengths: ['Clarity'] },
+    messages: [{ role: 'candidate', content: 'Example answer' }] };
+  const fetch = jest.fn(async url => ({ ok: true, json: async () => ({ data: url.endsWith('/report') ? data : [data] }) }));
+  for (const page of ['mock-interview-history', 'mock-interview-report']) {
+    vm.runInNewContext(script(page), { document, window, localStorage, fetch, URLSearchParams, AUTH_API_BASE_URL: '/api' });
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  expect(fetch.mock.calls.map(([url, options]) => [url, options.method || 'GET'])).toEqual([
+    ['/api/interviews', 'GET'], ['/api/interviews/abc/report', 'GET'],
+  ]);
+  expect(elements.historyGrid.innerHTML).toContain('mock-interview-report.html?session=abc');
+  expect(elements.overallScoreVal.textContent).toBe(82);
+  expect(elements.convLog.innerHTML).toContain('Example answer');
+  expect(elements.reportContent.classList.remove).toHaveBeenCalledWith('hidden');
+});
+
 test.each([
   ['https://example.org', '/api'],
   ['https://career-prepare-hub.vercel.app', 'https://careerpreparehub.onrender.com/api'],

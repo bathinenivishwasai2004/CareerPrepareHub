@@ -6,42 +6,17 @@
   <title>AI Mock Interview — CareerPrepHub</title>
   <meta name="description" content="AI-powered mock interview session with real-time dynamic questions.">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="../assets/css/navbar-logo.css">
   <link rel="stylesheet" href="../assets/css/mock-interview.css">
   <link rel="stylesheet" href="../assets/css/design-system.css">
   <link rel="icon" href="../assets/images/home-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/site-header.css">
 </head>
 <body>
 
   <nav class="navbar interview-navbar">
     <div class="nav-container">
       <div class="nav-logo">
-        <a href="home.html" class="cph-logo-link" aria-label="Career Prepare Hub Home">
-          <div class="cph-logo-wrapper" data-cph-logo>
-            <svg class="cph-logo-svg" viewBox="0 0 580 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Career Prepare Hub logo">
-              <defs>
-                <linearGradient id="cphTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="55%" stop-color="#3a8fd4" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <linearGradient id="cphFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <filter id="cphFrameShadow" x="-10%" y="-10%" width="120%" height="120%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#3a8fd4" flood-opacity="0.35" />
-                </filter>
-                <filter id="cphFrameGlow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#3a8fd4" flood-opacity="0.65" />
-                </filter>
-              </defs>
-              <path class="cph-frame-path" d="M 38,14  L 555,14  L 542,146  L 25,146  Z" />
-              <text class="cph-text-main" x="290" y="102" text-anchor="middle">CAREER PREPARE</text>
-              <text class="cph-text-hub" x="382" y="133" text-anchor="middle">HUB</text>
-            </svg>
-          </div>
-        </a>
+        <a class="site-brand" href="home.html" aria-label="Career Prepare Hub Home"><img src="../assets/images/home-mark.svg" width="36" height="36" alt="">Career Prepare Hub</a>
       </div>
       <div class="nav-right">
         <div id="navUserBadge" class="nav-user-badge hidden"></div>
@@ -67,7 +42,7 @@
             <div class="card-title"><i class="fa-solid fa-chart-bar"></i> Session Info</div>
             <div class="stat-row">
               <span class="stat-label">Mode</span>
-              <span class="stat-val accent" id="sideMode">Text</span>
+              <span class="stat-val accent" id="sideMode">Voice</span>
             </div>
             <div class="stat-row">
               <span class="stat-label">Type</span>
@@ -106,7 +81,7 @@
                 AI Interviewer
               </div>
               <div style="display:flex;align-items:center;gap:10px;">
-                <span id="chatModeBadge" class="badge" style="font-size:11px;padding:4px 10px;margin:0;"><i class="fa-solid fa-keyboard"></i> Text Mode</span>
+                <span id="chatModeBadge" class="badge" style="font-size:11px;padding:4px 10px;margin:0;"><i class="fa-solid fa-microphone"></i> Voice</span>
                 <span class="q-counter" id="qCounter">Question 1 of 10</span>
               </div>
             </div>
@@ -118,28 +93,7 @@
             <!-- Answer area -->
             <div class="answer-area" id="answerArea">
               
-              <!-- 1. Text Mode Container -->
-              <div id="textAnswerContainer">
-                <label for="answerInput" style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);display:block;margin-bottom:6px;">Your Answer</label>
-                <textarea
-                  id="answerInput"
-                  class="answer-textarea"
-                  placeholder="Type your answer here..."
-                  maxlength="5000"
-                  aria-label="Your answer"
-                ></textarea>
-                <div class="answer-actions">
-                  <span class="char-count" id="charCount">0 / 5000</span>
-                  <div class="action-btns">
-                    <button id="submitAnswerBtn" class="btn btn-primary" type="button">
-                      <i class="fa-solid fa-paper-plane"></i> Submit Answer
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 2. Voice Mode Container -->
-              <div id="voiceAnswerContainer" class="hidden">
+              <div id="voiceAnswerContainer">
                 <!-- Permission / Unsupported Error Fallback Banner -->
                 <div id="voiceErrorBanner" class="error-banner" style="margin-bottom:14px;display:none;">
                   <div style="display:flex;align-items:flex-start;gap:10px;">
@@ -147,11 +101,10 @@
                     <div style="flex:1;">
                       <div id="voiceErrorTitle" style="font-weight:700;">Microphone Access Needed</div>
                       <div id="voiceErrorMsg" style="font-size:12px;margin-top:2px;color:var(--text-muted);">
-                        Microphone permission is required for Voice Interview. You can enable microphone permissions in your browser or switch to Text Mode.
+                        Microphone permission is required for Voice Interview. You can enable microphone permissions in your browser.
                       </div>
                       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
                         <button id="retryMicBtn" class="btn btn-secondary btn-sm" type="button"><i class="fa-solid fa-rotate-right"></i> Try Again</button>
-                        <button id="switchToTextBtn" class="btn btn-primary btn-sm" type="button"><i class="fa-solid fa-keyboard"></i> Switch to Text Interview</button>
                       </div>
                     </div>
                   </div>
@@ -163,28 +116,22 @@
                     <i class="fa-solid fa-microphone" id="micIcon"></i>
                   </button>
                   <div>
-                    <div id="micStatusText" class="voice-status-text">Click the microphone to start speaking</div>
+                    <div id="micStatusText" role="status" class="voice-status-text">Click the microphone to start speaking</div>
                     <div id="recordingTimer" class="recording-timer hidden">Recording... 00:00</div>
                   </div>
 
                   <!-- Transcript Container -->
                   <div id="transcriptBox" class="voice-transcript-box hidden">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                      <label for="voiceTranscriptTextarea" style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--primary);"><i class="fa-solid fa-quote-left"></i> Your Spoken Transcript</label>
-                      <span style="font-size:11px;color:var(--text-muted);"><i class="fa-solid fa-pen"></i> Editable</span>
-                    </div>
-                    <textarea id="voiceTranscriptTextarea" class="voice-transcript-textarea" placeholder="Your speech will appear here... You can edit it before submitting."></textarea>
+                    <strong>Your spoken answer</strong>
+                    <p id="voiceTranscript" dir="auto"></p>
                     
                     <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                       <div style="display:flex;gap:8px;">
                         <button id="reRecordBtn" class="btn btn-secondary btn-sm" type="button">
                           <i class="fa-solid fa-rotate-left"></i> Re-record
                         </button>
-                        <button id="focusTranscriptBtn" class="btn btn-secondary btn-sm" type="button">
-                          <i class="fa-solid fa-pen-to-square"></i> Edit Text
-                        </button>
                       </div>
-                      <button id="submitVoiceAnswerBtn" class="btn btn-primary" type="button">
+                      <button id="submitVoiceAnswerBtn" disabled class="btn btn-primary" type="button">
                         <i class="fa-solid fa-paper-plane"></i> Submit Answer
                       </button>
                     </div>
@@ -240,8 +187,6 @@
       </div>
     </div>
   </footer>
-
-  <script src="../assets/js/navbar-logo.js"></script>
   <script src="../assets/js/auth-common.js"></script>
   <script src="../assets/js/mock-interview-session.js"></script>
 </body>

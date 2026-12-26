@@ -24,13 +24,59 @@ import { ApiError } from '../middleware/error.middleware.js';
    Lazy-initialise the Gemini client so the server
    starts even without an API key configured yet.
 ───────────────────────────────────────────────── */
+// Retry only explicit temporary provider failures, never quota or ambiguous timeouts.
+async function generateJSON(client, prompt, stage) {
+  const model = client.getGenerativeModel({
+    model: env.geminiModel,
+    generationConfig: {
+      responseMimeType: 'application/json',
+      ...(env.geminiModel === 'gemini-3.5-flash' ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
+    },
+  });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const budgetMs = stage === 'report' ? 120000 : 60000;
+      const { response } = await model.generateContent(prompt, { signal: AbortSignal.timeout(budgetMs) });
+      if (response.promptFeedback?.blockReason || ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT'].includes(response.candidates?.[0]?.finishReason)) {
+        throw new ApiError('Gemini could not process this content. Try changing the topics or wording.', 422, 'AI_CONTENT_BLOCKED');
+      }
+      return JSON.parse(response.text().trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi, ''));
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      const status = Number(err.status) || 0;
+      const reason = err.errorDetails?.find(detail => detail.reason)?.reason;
+      const timeout = /abort|timeout|timed out/i.test(err.name + ' ' + err.message);
+      const invalid = err instanceof SyntaxError;
+      logger.warn('Gemini interview request failed', {
+        stage, attempt, status, model: env.geminiModel,
+        reason: /^[A-Z_]{1,64}$/.test(reason) ? reason : timeout ? 'TIMEOUT' : invalid ? 'INVALID_JSON' : 'REQUEST_FAILED',
+      });
+      if (attempt === 1 && [500, 502, 503].includes(status)) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        continue;
+      }
+      if (status === 429 || /quota|resource_exhausted/i.test(err.message)) {
+        throw new ApiError('Gemini has reached its usage limit. Please try again later.', 429, 'GEMINI_QUOTA_EXHAUSTED');
+      }
+      if ([401, 403].includes(status) || /API_KEY_INVALID|API key/i.test(err.message)) {
+        throw new ApiError('Gemini denied access. The site administrator needs to check the project and API key.', 503, 'GEMINI_ACCESS_DENIED');
+      }
+      if (status === 404) throw new ApiError('The configured interview model is unavailable.', 503, 'GEMINI_MODEL_UNAVAILABLE');
+      if (status === 400) throw new ApiError('Gemini rejected the request. Try shorter input or fewer topics.', 422, 'GEMINI_BAD_REQUEST');
+      if (timeout) throw new ApiError('Gemini took too long to respond. Please retry.', 504, 'GEMINI_TIMEOUT');
+      if (invalid) throw new ApiError('Gemini returned an incomplete response. Please retry.', 502, 'AI_PARSE_ERROR');
+      throw new ApiError('Gemini is temporarily unavailable. Please retry.', 502, 'GEMINI_API_ERROR');
+    }
+  }
+}
+
 let _genAI = null;
 
 const getGenAI = () => {
   const apiKey = (process.env.GEMINI_API_KEY || env.geminiApiKey || '').trim();
   if (!apiKey || apiKey === 'your_openai_api_key_here' || apiKey === 'your_gemini_api_key_here') {
     throw new ApiError(
-      'Gemini API key is not configured. Please add GEMINI_API_KEY to backend/.env',
+      'The interview service has not been configured.',
       503,
       'GEMINI_NOT_CONFIGURED',
     );
@@ -213,71 +259,19 @@ export const generateNextQuestion = async ({
 
   fullPrompt += `\nREMINDER: Respond ONLY with a valid JSON object matching the required structure.`;
 
-  try {
-    const model = genAI.getGenerativeModel({
-      model: env.geminiModel,
-      generationConfig: { responseMimeType: 'application/json' },
-    });
-
-    const result = await model.generateContent(fullPrompt);
-    const rawContent = result.response.text() || '{}';
-    let parsed;
-
-    try {
-      parsed = JSON.parse(rawContent);
-    } catch {
-      logger.error('AI interview: invalid question JSON');
-      throw new ApiError(
-        'We had trouble generating the next interview question. Please try again.',
-        502,
-        'AI_PARSE_ERROR',
-      );
-    }
-
-    if (!parsed.nextQuestion || typeof parsed.nextQuestion !== 'string') {
-      throw new ApiError(
-        'We had trouble generating the next interview question. Please try again.',
-        502,
-        'AI_INVALID_RESPONSE',
-      );
-    }
-
-    return {
-      nextQuestion: parsed.nextQuestion.trim(),
-      questionType: parsed.questionType || 'technical',
-      topic: parsed.topic || (selectedTopics[0] || 'General'),
-      difficulty: parsed.difficulty || 'medium',
-      evaluation: parsed.evaluation || null,
-      shouldFollowUp: Boolean(parsed.shouldFollowUp),
-      isComplete: Boolean(parsed.isComplete),
-    };
-  } catch (err) {
-    if (err instanceof ApiError) throw err;
-
-    logger.error('AI interview: Gemini request failed');
-
-    if (err.message?.includes('API_KEY_INVALID') || err.message?.includes('API key')) {
-      throw new ApiError(
-        'The interview service is temporarily unavailable.',
-        503,
-        'GEMINI_INVALID_KEY',
-      );
-    }
-
-    if (err.status === 429 || err.message?.includes('quota') || err.message?.includes('ResourceHasExhausted')) {
-      throw new ApiError(
-        'Gemini API quota exceeded. Please check your Gemini API key usage.',
-        429,
-        'GEMINI_QUOTA_EXHAUSTED',
-      );
-    }
-
-    throw new ApiError(
-      'We had trouble generating the next interview question. Please retry.',
-      502,
-      'GEMINI_API_ERROR',
-    );
+  const parsed = await generateJSON(genAI, fullPrompt, 'question');
+  if (typeof parsed?.nextQuestion !== 'string' || !parsed.nextQuestion.trim()) {
+    throw new ApiError('No usable question was returned. Please retry.', 502, 'AI_INVALID_RESPONSE');
   }
+  return {
+    nextQuestion: parsed.nextQuestion.trim(),
+    questionType: parsed.questionType || 'technical',
+    topic: parsed.topic || (selectedTopics[0] || 'General'),
+    difficulty: parsed.difficulty || 'medium',
+    evaluation: parsed.evaluation || null,
+    shouldFollowUp: Boolean(parsed.shouldFollowUp),
+    isComplete: Boolean(parsed.isComplete),
+  };
 };
 
 /* ─────────────────────────────────────────────────
@@ -386,35 +380,22 @@ Respond ONLY with valid JSON (no markdown fences, no extra text):
   "summary": "2-3 sentence overall assessment based on actual performance"
 }`;
 
-  try {
-    const model = genAI.getGenerativeModel({
-      model: env.geminiModel,
-      generationConfig: { responseMimeType: 'application/json' },
-    });
-
-    const result = await model.generateContent(systemPrompt);
-    const rawContent = result.response.text() || '{}';
-    const parsed = JSON.parse(rawContent);
-
-    if (!Number.isFinite(parsed?.overallScore) || parsed.overallScore < 0 || parsed.overallScore > 100) {
-      throw new Error('Invalid report score');
-    }
-    return {
-      overallScore: parsed.overallScore,
-      technicalScore: Number(parsed.technicalScore) || 0,
-      communicationScore: Number(parsed.communicationScore) || 0,
-      dimensions: parsed.dimensions || {},
-      communicationDimensions: parsed.communicationDimensions || {},
-      topicPerformance: parsed.topicPerformance || [],
-      projectPerformance: parsed.projectPerformance || [],
-      strengths: parsed.strengths || [],
-      weaknesses: parsed.weaknesses || [],
-      communicationImprovements: parsed.communicationImprovements || [],
-      recommendedTopics: parsed.recommendedTopics || [],
-      summary: parsed.summary || '',
-    };
-  } catch {
-    logger.error('AI interview: report generation failed');
+  const parsed = await generateJSON(genAI, systemPrompt, 'report');
+  if (!Number.isFinite(parsed?.overallScore) || parsed.overallScore < 0 || parsed.overallScore > 100) {
     throw new ApiError('Report unavailable. Your answers are saved. Please retry.', 502, 'REPORT_UNAVAILABLE');
   }
+  return {
+    overallScore: parsed.overallScore,
+    technicalScore: Number(parsed.technicalScore) || 0,
+    communicationScore: Number(parsed.communicationScore) || 0,
+    dimensions: parsed.dimensions || {},
+    communicationDimensions: parsed.communicationDimensions || {},
+    topicPerformance: parsed.topicPerformance || [],
+    projectPerformance: parsed.projectPerformance || [],
+    strengths: parsed.strengths || [],
+    weaknesses: parsed.weaknesses || [],
+    communicationImprovements: parsed.communicationImprovements || [],
+    recommendedTopics: parsed.recommendedTopics || [],
+    summary: parsed.summary || '',
+  };
 };

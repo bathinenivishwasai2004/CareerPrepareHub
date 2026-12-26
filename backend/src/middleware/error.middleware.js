@@ -15,7 +15,8 @@ export const notFoundHandler = (req, _res, next) => {
 
 export const errorHandler = (err, _req, res, _next) => {
   const statusCode = err.statusCode || 500;
-  const isOperational = Boolean(err.statusCode && statusCode < 500);
+  const isOperational = Boolean(err.statusCode && statusCode < 500) ||
+    (err instanceof ApiError && /^(GEMINI_|AI_|REPORT_UNAVAILABLE$)/.test(err.code));
   const isDev = process.env.NODE_ENV !== 'production';
   const message = isOperational ? err.message : (isDev ? err.message : 'Internal server error');
 

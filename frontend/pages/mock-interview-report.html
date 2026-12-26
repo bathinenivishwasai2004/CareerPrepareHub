@@ -6,42 +6,17 @@
   <title>Interview Report — CareerPrepHub</title>
   <meta name="description" content="Your AI-generated mock interview performance report with scores and recommendations.">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="../assets/css/navbar-logo.css">
   <link rel="stylesheet" href="../assets/css/mock-interview.css">
   <link rel="stylesheet" href="../assets/css/design-system.css">
   <link rel="icon" href="../assets/images/home-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/site-header.css">
 </head>
 <body>
 
   <nav class="navbar interview-navbar">
     <div class="nav-container">
       <div class="nav-logo">
-        <a href="home.html" class="cph-logo-link" aria-label="Career Prepare Hub Home">
-          <div class="cph-logo-wrapper" data-cph-logo>
-            <svg class="cph-logo-svg" viewBox="0 0 580 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Career Prepare Hub logo">
-              <defs>
-                <linearGradient id="cphTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="55%" stop-color="#3a8fd4" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <linearGradient id="cphFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <filter id="cphFrameShadow" x="-10%" y="-10%" width="120%" height="120%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#3a8fd4" flood-opacity="0.35" />
-                </filter>
-                <filter id="cphFrameGlow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#3a8fd4" flood-opacity="0.65" />
-                </filter>
-              </defs>
-              <path class="cph-frame-path" d="M 38,14  L 555,14  L 542,146  L 25,146  Z" />
-              <text class="cph-text-main" x="290" y="102" text-anchor="middle">CAREER PREPARE</text>
-              <text class="cph-text-hub" x="382" y="133" text-anchor="middle">HUB</text>
-            </svg>
-          </div>
-        </a>
+        <a class="site-brand" href="home.html" aria-label="Career Prepare Hub Home"><img src="../assets/images/home-mark.svg" width="36" height="36" alt="">Career Prepare Hub</a>
       </div>
       <div class="nav-right">
         <a href="mock-interview-history.html" class="nav-back"><i class="fa-solid fa-arrow-left"></i> My Interviews</a>
@@ -55,7 +30,7 @@
 
       <div id="loadingState" style="text-align:center; padding:60px 0;">
         <div class="spinner" style="width:32px;height:32px;border-color:rgba(5,150,105,0.2);border-top-color:var(--primary);"></div>
-        <p style="margin-top:16px;color:var(--text-muted);font-size:14px;">Generating your interview report...</p>
+        <p style="margin-top:16px;color:var(--text-muted);font-size:14px;">Loading your interview report...</p>
       </div>
 
       <div id="errorState" class="card hidden" style="text-align:center; padding:40px;">
@@ -172,8 +147,6 @@
       </div>
     </div>
   </footer>
-
-  <script src="../assets/js/navbar-logo.js"></script>
   <script src="../assets/js/auth-common.js"></script>
   <script src="../assets/js/mock-interview-report.js"></script>
 </body>

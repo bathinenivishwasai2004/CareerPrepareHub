@@ -1,0 +1,87 @@
+@font-face {
+  font-family: 'CPH DM Sans';
+  src: url('../fonts/dm-sans-latin.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+:root { --site-gutter: clamp(24px, 6vw, 96px); }
+
+/* All page headers use the same mark, type, and left edge as home. */
+.site-brand {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  flex: none;
+  gap: 10px;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #000 !important;
+  background: transparent !important;
+  font: 780 21px/1.2 'CPH DM Sans', Arial, sans-serif !important;
+  letter-spacing: -.055em;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+.site-brand img {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.site-brand:hover { color: #000 !important; }
+
+body .navbar {
+  box-sizing: border-box;
+  min-height: 80px;
+  height: auto;
+  padding: 0;
+}
+body .navbar .nav-container {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  width: min(1240px, calc(100% - 2 * var(--site-gutter)));
+  max-width: none;
+  min-height: 80px;
+  height: 80px;
+  margin-inline: auto;
+  padding: 0;
+}
+body .navbar .nav-logo { display: flex; align-items: center; margin: 0; padding: 0; }
+body .masthead {
+  width: min(1240px, calc(100% - 2 * var(--site-gutter)));
+  max-width: none;
+  min-height: 80px;
+  margin-inline: auto;
+  padding: 0;
+}
+.site-topbar { border-bottom: 1px solid #dedede; background: #fff; }
+.site-topbar-inner {
+  width: min(1240px, calc(100% - 2 * var(--site-gutter)));
+  min-height: 80px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+}
+.forgot-password-page { display: block; padding: 0; }
+.forgot-password-page .forgot-password-container { margin: 100px auto 40px; }
+
+@media (max-width: 1160px) { :root { --site-gutter: 4vw; } }
+@media (max-width: 800px) { :root { --site-gutter: max(20px, 6vw); } }
+@media (max-width: 1040px) {
+  body .navbar { min-height: 68px; }
+  body .navbar .nav-container, body .masthead, .site-topbar-inner { min-height: 68px; height: auto; }
+}
+@media (max-width: 540px) {
+  body .navbar { min-height: 64px; }
+  body .navbar .nav-container, body .masthead, .site-topbar-inner { min-height: 64px; }
+  body .navbar .nav-right { width: auto; flex: 0 1 auto; margin-left: auto; }
+  .site-brand { gap: 6px; font-size: 17px !important; }
+  .site-brand img { width: 28px; height: 28px; }
+}
+@media (max-width: 370px) {
+  .site-brand { font-size: 15px !important; }
+  .site-brand img { width: 24px; height: 24px; }
+}

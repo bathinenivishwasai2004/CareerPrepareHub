@@ -207,7 +207,7 @@ body {
 /* Chat window */
 .chat-window {
   background: var(--card); border: 1px solid var(--border); border-radius: 2px;
-  display: flex; flex-direction: column; min-height: 580px; max-height: 80vh;
+  display: flex; flex-direction: column; min-height: 580px; min-width: 0;
   box-shadow: none;
 }
 .chat-topbar {
@@ -221,7 +221,8 @@ body {
 @keyframes pulse { 0%,100% { box-shadow: 0 0 0 3px rgba(34,197,94,0.2); } 50% { box-shadow: 0 0 0 6px rgba(34,197,94,0.08); } }
 .q-counter { font-size: 13px; color: var(--text-muted); font-weight: 500; }
 
-.messages-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+.messages-area { flex: 1 0 230px; max-height: 48vh; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+.messages-area > .msg { flex-shrink: 0; }
 .messages-area::-webkit-scrollbar { width: 4px; }
 .messages-area::-webkit-scrollbar-track { background: transparent; }
 .messages-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
@@ -623,17 +624,17 @@ body {
   padding: 16px;
 }
 
-.voice-transcript-textarea {
-  width: 100%;
-  min-height: 90px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px;
-  font-size: 14px;
-  font-family: inherit;
-  resize: vertical;
-  color: var(--text);
-  margin-top: 8px;
+#voiceTranscript {
+  margin: 8px 0 0;
+  max-height: 9rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.voice-area button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 600px) {
+  .voice-area, .voice-transcript-box { padding: 12px; }
+  .voice-area { gap: 10px; }
 }
 
 .tts-play-btn {

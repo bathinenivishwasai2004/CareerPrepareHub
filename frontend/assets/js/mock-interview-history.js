@@ -69,7 +69,7 @@
                 ${escapeHtml(s.interviewType)} Interview
                 <span class="badge" style="font-size:10px;padding:2px 8px;margin-left:6px;font-weight:600;">${modeBadge}</span>
               </div>
-              <div class="history-topics">${topics || 'No topics selected'}</div>
+              <div class="history-topics">${escapeHtml(topics) || 'No topics selected'}</div>
               <div class="history-meta">
                 <span class="history-score">${score}</span>
                 <span class="status-chip ${s.status}">${statusLabel(s.status)}</span>

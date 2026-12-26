@@ -32,23 +32,17 @@
   const layoutEl            = document.getElementById('interviewLayout');
   const errorBanner         = document.getElementById('errorBanner');
   const messagesArea        = document.getElementById('messagesArea');
-  const answerInput         = document.getElementById('answerInput');
-  const submitBtn           = document.getElementById('submitAnswerBtn');
   const endBtn              = document.getElementById('endInterviewBtn');
   const qCounter            = document.getElementById('qCounter');
   const sideProgress        = document.getElementById('sideProgress');
   const sideTimer           = document.getElementById('sideTimer');
   const sideType            = document.getElementById('sideType');
   const sideDiff            = document.getElementById('sideDiff');
-  const sideMode            = document.getElementById('sideMode');
-  const chatModeBadge       = document.getElementById('chatModeBadge');
   const sideTopics          = document.getElementById('sideTopics');
   const answerArea          = document.getElementById('answerArea');
-  const textAnswerContainer = document.getElementById('textAnswerContainer');
   const voiceAnswerContainer= document.getElementById('voiceAnswerContainer');
   const completeBanner      = document.getElementById('completeBanner');
   const viewReportBtn       = document.getElementById('viewReportBtn');
-  const charCount           = document.getElementById('charCount');
 
   // Voice Mode DOM refs
   const micRecordBtn        = document.getElementById('micRecordBtn');
@@ -56,33 +50,29 @@
   const micStatusText       = document.getElementById('micStatusText');
   const recordingTimer      = document.getElementById('recordingTimer');
   const transcriptBox       = document.getElementById('transcriptBox');
-  const voiceTranscriptTextarea = document.getElementById('voiceTranscriptTextarea');
+  const transcript = document.getElementById('voiceTranscript');
   const submitVoiceAnswerBtn= document.getElementById('submitVoiceAnswerBtn');
   const reRecordBtn         = document.getElementById('reRecordBtn');
-  const focusTranscriptBtn  = document.getElementById('focusTranscriptBtn');
   const voiceErrorBanner    = document.getElementById('voiceErrorBanner');
   const voiceErrorTitle     = document.getElementById('voiceErrorTitle');
   const voiceErrorMsg       = document.getElementById('voiceErrorMsg');
   const retryMicBtn         = document.getElementById('retryMicBtn');
-  const switchToTextBtn     = document.getElementById('switchToTextBtn');
 
   // ── State ──
   let session             = null;
   let submitting          = false;
   let timerInterval       = null;
   let startTime           = Date.now();
-  let activeMode          = 'text'; // 'text' | 'voice'
 
   // Voice & Speech Recognition State
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition         = null;
-  let isRecording         = false;
   let recordSeconds       = 0;
   let recordTimerInterval = null;
   let currentTranscript   = '';
 
   function showError(msg) {
-    errorBanner.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${msg}`;
+    errorBanner.textContent = msg;
     errorBanner.classList.add('show');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -100,6 +90,7 @@
 
   // ── Text-To-Speech (TTS) for AI Questions ──
   function speakQuestion(text, btnEl) {
+    if (recognition) return;
     if (!('speechSynthesis' in window)) {
       alert('Text-to-speech is not supported in this browser.');
       return;
@@ -132,7 +123,7 @@
     const isAI = role === 'interviewer';
     const div = document.createElement('div');
     div.className = `msg ${isAI ? 'ai' : 'user'}`;
-    
+
     let ttsBtnHtml = '';
     if (isAI) {
       ttsBtnHtml = `
@@ -193,131 +184,80 @@
     qCounter.textContent = `Question ${questionNumber} of ${questionLimit}`;
   }
 
-  // ── Mode UI Setup ──
-  function setupModeUI(mode) {
-    activeMode = mode || 'text';
-    if (activeMode === 'voice') {
-      if (sideMode) sideMode.textContent = 'Voice';
-      if (chatModeBadge) {
-        chatModeBadge.className = 'badge';
-        chatModeBadge.style.background = 'rgba(239,68,68,0.1)';
-        chatModeBadge.style.color = '#dc2626';
-        chatModeBadge.style.border = '1px solid rgba(220,38,38,0.2)';
-        chatModeBadge.innerHTML = '<i class="fa-solid fa-microphone"></i> Voice Mode';
-      }
-      textAnswerContainer.classList.add('hidden');
-      voiceAnswerContainer.classList.remove('hidden');
-      initSpeechRecognition();
-    } else {
-      if (sideMode) sideMode.textContent = 'Text';
-      if (chatModeBadge) {
-        chatModeBadge.className = 'badge';
-        chatModeBadge.style.background = '';
-        chatModeBadge.style.color = '';
-        chatModeBadge.style.border = '';
-        chatModeBadge.innerHTML = '<i class="fa-solid fa-keyboard"></i> Text Mode';
-      }
-      textAnswerContainer.classList.remove('hidden');
-      voiceAnswerContainer.classList.add('hidden');
-    }
-  }
-
-  // ── Voice Speech-to-Text Pipeline ──
-  function initSpeechRecognition() {
-    if (!SpeechRecognition) {
-      showVoiceError(
-        'Speech Recognition Unavailable',
-        'Your browser does not support native speech recognition. You can switch to Text Interview mode to continue.'
-      );
-      return;
-    }
-
-    try {
-      recognition = new SpeechRecognition();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = 'en-US';
-
-      recognition.onstart = () => {
-        isRecording = true;
-        updateMicUI('recording');
-        startRecordTimer();
-      };
-
-      recognition.onresult = (event) => {
-        let finalTranscript = '';
-        let interimTranscript = '';
-
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript + ' ';
-          } else {
-            interimTranscript += event.results[i][0].transcript;
-          }
-        }
-
-        if (finalTranscript) {
-          currentTranscript += finalTranscript;
-        }
-
-        if (transcriptBox) transcriptBox.classList.remove('hidden');
-        if (voiceTranscriptTextarea) {
-          voiceTranscriptTextarea.value = (currentTranscript + interimTranscript).trim();
-        }
-      };
-
-      recognition.onerror = (event) => {
-        stopRecording();
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          showVoiceError(
-            'Microphone Access Denied',
-            'Microphone permission was denied. Please allow microphone access in your browser or switch to Text Mode.'
-          );
-        } else if (event.error === 'no-speech') {
-          updateMicUI('idle');
-          if (micStatusText) micStatusText.textContent = 'No speech detected. Click the microphone to try again.';
-        } else {
-          showVoiceError(
-            'Speech Error',
-            `Speech recognition encountered an error (${event.error}). You can retry or switch to Text Mode.`
-          );
-        }
-      };
-
-      recognition.onend = () => {
-        if (isRecording) {
-          stopRecording();
-        }
-      };
-    } catch (err) {
-      showVoiceError('Voice Mode Error', err.message);
-    }
+  function updateControls() {
+    const busy = submitting || ending;
+    micRecordBtn.disabled = busy || !SpeechRecognition || (!!recognition && !listening);
+    micRecordBtn.classList.toggle('recording', listening);
+    micRecordBtn.setAttribute('aria-label', listening ? 'Stop recording' : 'Start recording answer');
+    micIcon.className = listening ? 'fa-solid fa-square' : 'fa-solid fa-microphone';
+    reRecordBtn.disabled = retryMicBtn.disabled = busy || !!recognition;
+    submitVoiceAnswerBtn.disabled = busy || !!recognition || !currentTranscript || currentTranscript.length > 5000;
+    endBtn.disabled = busy || !!recognition;
+    viewReportBtn.disabled = busy;
   }
 
   function startRecording() {
+    if (recognition || submitting || ending || !SpeechRecognition) return;
+    clearError();
     clearVoiceError();
-    if (!recognition) {
-      initSpeechRecognition();
-      if (!recognition) return;
-    }
-    currentTranscript = '';
-    if (voiceTranscriptTextarea) voiceTranscriptTextarea.value = '';
-    
+    window.speechSynthesis?.cancel();
     try {
-      recognition.start();
-    } catch (e) {
-      recognition.stop();
-      setTimeout(() => recognition.start(), 200);
+      const engine = new SpeechRecognition();
+      recognition = engine;
+      engine.continuous = true;
+      engine.interimResults = true;
+      engine.lang = 'en-US';
+      micStatusText.textContent = 'Waiting for microphone access…';
+      updateControls();
+      engine.onstart = () => {
+        listening = true;
+        currentTranscript = '';
+        transcript.textContent = '';
+        transcriptBox.classList.add('hidden');
+        micStatusText.textContent = 'Listening… Tap the square to stop.';
+        startRecordTimer();
+        updateControls();
+      };
+      engine.onresult = event => {
+        if (engine !== recognition) return;
+        const results = Array.from(event.results);
+        // A trailing interim phrase can disappear when recognition stops.
+        // Keep the confirmed sentences available for review and retry.
+        currentTranscript = results.filter(r => r.isFinal)
+          .map(r => r[0].transcript.trim()).join(' ').trim();
+        transcript.textContent = results.map(r => r[0].transcript.trim()).join(' ');
+        transcriptBox.classList.toggle('hidden', !transcript.textContent);
+        transcript.scrollTop = transcript.scrollHeight;
+      };
+      engine.onerror = event => {
+        const errors = {
+          'not-allowed': 'Allow microphone access in your browser settings and retry.',
+          'service-not-allowed': 'Speech recognition is blocked in this browser. Check your browser settings.',
+          'audio-capture': 'Connect a microphone and check your audio settings.',
+          'no-speech': 'No speech detected. Try speaking closer to the microphone.',
+          network: 'Check your connection and retry speech recognition.',
+        };
+        showVoiceError('Recording interrupted', errors[event.error] || 'Could not recognize your speech. Please retry.');
+      };
+      engine.onend = () => {
+        recognition = null;
+        listening = false;
+        clearInterval(recordTimerInterval);
+        recordingTimer.classList.add('hidden');
+        transcript.textContent = currentTranscript;
+        transcriptBox.classList.toggle('hidden', !currentTranscript);
+        micStatusText.textContent = currentTranscript.length > 5000 ? 'Answer exceeds 5,000 characters. Record a shorter answer.'
+          : currentTranscript ? 'Review your answer, then submit or record again.' : 'Tap the microphone to try again.';
+        updateControls();
+      };
+      engine.start();
+    } catch {
+      recognition = null;
+      listening = false;
+      micStatusText.textContent = 'Could not start recording.';
+      showVoiceError('Microphone unavailable', 'Check your microphone permissions and retry.');
+      updateControls();
     }
-  }
-
-  function stopRecording() {
-    isRecording = false;
-    if (recordTimerInterval) clearInterval(recordTimerInterval);
-    if (recognition) {
-      try { recognition.stop(); } catch (_) {}
-    }
-    updateMicUI('ready');
   }
 
   function startRecordTimer() {
@@ -335,25 +275,6 @@
     }, 1000);
   }
 
-  function updateMicUI(state) {
-    if (state === 'recording') {
-      if (micRecordBtn) micRecordBtn.className = 'mic-btn-large recording';
-      if (micIcon) micIcon.className = 'fa-solid fa-square';
-      if (micStatusText) micStatusText.textContent = 'Recording... Speak clearly into your microphone';
-    } else if (state === 'ready') {
-      if (micRecordBtn) micRecordBtn.className = 'mic-btn-large';
-      if (micIcon) micIcon.className = 'fa-solid fa-microphone';
-      if (micStatusText) micStatusText.textContent = 'Transcript ready! You can review or edit below before submitting.';
-      if (recordingTimer) recordingTimer.classList.add('hidden');
-      if (transcriptBox) transcriptBox.classList.remove('hidden');
-    } else { // idle
-      if (micRecordBtn) micRecordBtn.className = 'mic-btn-large';
-      if (micIcon) micIcon.className = 'fa-solid fa-microphone';
-      if (micStatusText) micStatusText.textContent = 'Click the microphone to start speaking';
-      if (recordingTimer) recordingTimer.classList.add('hidden');
-    }
-  }
-
   function showVoiceError(title, msg) {
     if (voiceErrorTitle) voiceErrorTitle.textContent = title;
     if (voiceErrorMsg) voiceErrorMsg.textContent = msg;
@@ -364,57 +285,22 @@
     if (voiceErrorBanner) voiceErrorBanner.style.display = 'none';
   }
 
-  // Voice Event Listeners
-  if (micRecordBtn) {
-    micRecordBtn.addEventListener('click', () => {
-      if (isRecording) stopRecording();
-      else startRecording();
-    });
-  }
-
-  if (reRecordBtn) {
-    reRecordBtn.addEventListener('click', () => {
-      stopRecording();
-      startRecording();
-    });
-  }
-
-  if (focusTranscriptBtn) {
-    focusTranscriptBtn.addEventListener('click', () => {
-      if (voiceTranscriptTextarea) voiceTranscriptTextarea.focus();
-    });
-  }
-
-  if (retryMicBtn) {
-    retryMicBtn.addEventListener('click', () => {
-      clearVoiceError();
-      startRecording();
-    });
-  }
-
-  if (switchToTextBtn) {
-    switchToTextBtn.addEventListener('click', () => {
-      clearVoiceError();
-      setupModeUI('text');
-    });
-  }
-
-  if (submitVoiceAnswerBtn) {
-    submitVoiceAnswerBtn.addEventListener('click', () => {
-      const val = voiceTranscriptTextarea ? voiceTranscriptTextarea.value.trim() : '';
-      if (!val) {
-        showError('Please record or edit your spoken answer before submitting.');
-        return;
-      }
-      answerInput.value = val;
-      submitBtn.click();
-
-      // Reset voice UI after submitting
-      if (voiceTranscriptTextarea) voiceTranscriptTextarea.value = '';
-      if (transcriptBox) transcriptBox.classList.add('hidden');
-      updateMicUI('idle');
-    });
-  }
+  let listening = false;
+  let ending = false;
+  micRecordBtn.addEventListener('click', () => {
+    if (!listening) return startRecording();
+    listening = false;
+    micStatusText.textContent = 'Finishing transcript…';
+    updateControls();
+    recognition.stop();
+  });
+  reRecordBtn.addEventListener('click', startRecording);
+  retryMicBtn.addEventListener('click', startRecording);
+  window.addEventListener('pagehide', () => {
+    recognition?.abort();
+    window.speechSynthesis?.cancel();
+    clearInterval(recordTimerInterval);
+  });
 
   // ── Load existing session ──
   async function loadSession() {
@@ -431,12 +317,16 @@
       sideType.textContent = session.interviewType;
       sideDiff.textContent = session.difficulty;
       sideTopics.innerHTML = (session.selectedTopics || [])
-        .map(t => `<span class="topic-pill-sm">${t}</span>`).join('');
+        .map(t => `<span class="topic-pill-sm">${escapeHtml(t)}</span>`).join('');
 
       updateSidebar(session.currentQuestionNumber, session.questionLimit);
 
-      // Setup mode (text vs voice)
-      setupModeUI(session.mode);
+      updateControls();
+      if (!SpeechRecognition) {
+        retryMicBtn.hidden = true;
+        micStatusText.textContent = 'Voice input unavailable';
+        showVoiceError('Speech recognition unavailable', 'Open this interview in a supported browser such as Chrome over HTTPS or localhost.');
+      }
 
       // If session is already completed, redirect to report
       if (session.status === 'completed') {
@@ -471,34 +361,18 @@
     answerArea.classList.add('hidden');
     completeBanner.classList.remove('hidden');
     if (timerInterval) clearInterval(timerInterval);
-    if (isRecording) stopRecording();
+
   }
 
   // ── Submit answer ──
-  submitBtn.addEventListener('click', async () => {
-    if (submitting) return;
+  submitVoiceAnswerBtn.addEventListener('click', async () => {
+    if (submitVoiceAnswerBtn.disabled) return;
+    const answer = currentTranscript;
     clearError();
-    const answer = answerInput.value.trim();
-    if (!answer) {
-      if (activeMode === 'text') {
-        answerInput.focus();
-        answerInput.style.borderColor = 'var(--danger)';
-        setTimeout(() => { answerInput.style.borderColor = ''; }, 1500);
-      } else {
-        showError('Please provide a spoken or typed answer before submitting.');
-      }
-      return;
-    }
-
+    clearVoiceError();
     submitting = true;
-    submitBtn.disabled = true;
-    if (submitVoiceAnswerBtn) submitVoiceAnswerBtn.disabled = true;
-    submitBtn.innerHTML = '<span class="spinner"></span> Submitting...';
-    if (submitVoiceAnswerBtn) submitVoiceAnswerBtn.innerHTML = '<span class="spinner"></span> Submitting...';
-
-    appendMessage('candidate', answer);
-    answerInput.value = '';
-    charCount.textContent = '0 / 5000';
+    updateControls();
+    submitVoiceAnswerBtn.textContent = 'Submitting…';
     showTyping();
 
     try {
@@ -512,6 +386,11 @@
 
       if (!res.ok) throw new Error(data.message || 'Failed to get next question');
 
+      appendMessage('candidate', answer);
+      currentTranscript = '';
+      transcript.textContent = '';
+      transcriptBox.classList.add('hidden');
+      micStatusText.textContent = 'Tap the microphone to answer.';
       const result = data.data;
 
       if (result.isInterviewComplete) {
@@ -526,33 +405,18 @@
       showError(err.message || 'Failed to submit answer. Please try again.');
     } finally {
       submitting = false;
-      submitBtn.disabled = false;
-      if (submitVoiceAnswerBtn) submitVoiceAnswerBtn.disabled = false;
-      submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Answer';
-      if (submitVoiceAnswerBtn) submitVoiceAnswerBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Answer';
-    }
-  });
-
-  // ── Char counter ──
-  answerInput.addEventListener('input', () => {
-    const len = answerInput.value.length;
-    charCount.textContent = `${len} / 5000`;
-    charCount.classList.toggle('warn', len > 4500);
-  });
-
-  // ── Submit on Ctrl+Enter ──
-  answerInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      submitBtn.click();
+      submitVoiceAnswerBtn.textContent = 'Submit answer';
+      updateControls();
     }
   });
 
   // ── End interview ──
   endBtn.addEventListener('click', async () => {
     if (!confirm('End the interview now? Your answers so far will be evaluated.')) return;
-    endBtn.disabled = true;
-    endBtn.innerHTML = '<span class="spinner"></span> Ending...';
+    clearError();
+    ending = true;
+    updateControls();
+    endBtn.innerHTML = '<span class="spinner"></span> Generating report...';
     try {
       const res = await fetch(`${API}/interviews/${sessionId}/end`, {
         method: 'POST',
@@ -563,18 +427,21 @@
         throw new Error(d.message || 'Failed to end interview');
       }
       if (timerInterval) clearInterval(timerInterval);
-      if (isRecording) stopRecording();
+
       window.location.href = `mock-interview-report.html?session=${sessionId}`;
     } catch (err) {
       showError(err.message);
-      endBtn.disabled = false;
+      ending = false;
+      updateControls();
       endBtn.innerHTML = '<i class="fa-solid fa-flag-checkered"></i> End Interview';
     }
   });
 
   // ── View report ──
   viewReportBtn.addEventListener('click', async () => {
-    viewReportBtn.disabled = true;
+    clearError();
+    ending = true;
+    updateControls();
     viewReportBtn.innerHTML = '<span class="spinner"></span> Generating Report...';
     try {
       const res = await fetch(`${API}/interviews/${sessionId}/end`, {
@@ -588,8 +455,9 @@
       window.location.href = `mock-interview-report.html?session=${sessionId}`;
     } catch (err) {
       showError(err.message);
-      viewReportBtn.disabled = false;
-      viewReportBtn.innerHTML = '<i class="fa-solid fa-chart-line"></i> View My Report';
+      ending = false;
+      updateControls();
+      viewReportBtn.textContent = 'Retry report';
     }
   });
 

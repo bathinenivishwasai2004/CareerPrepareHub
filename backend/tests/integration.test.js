@@ -104,6 +104,7 @@ suite('isolated API and worker', () => {
     const auth = 'Bearer ' + sign({ _id: new mongoose.Types.ObjectId() });
     const post = url => api.post('/api/interviews' + url).set('Authorization', auth);
     const body = { interviewType: 'Technical', questionLimit: 1, useResume: false };
+    await post('').send({ ...body, mode: 'text' }).expect(400);
     await post('').send({ ...body, questionLimit: 51 }).expect(400);
     await post('').attach('resume', Buffer.alloc(4 * 1024 * 1024 + 1), 'large.pdf').expect(400);
     const { generateNextQuestion } = await import('../src/services/aiInterviewer.service.js');
@@ -114,16 +115,54 @@ suite('isolated API and worker', () => {
       .mockResolvedValueOnce(reply({}))
       .mockResolvedValueOnce(reply({ overallScore: 82 }));
     const session = await post('').send(body).expect(201);
+    expect(session.body.data.mode).toBe('voice');
     const url = '/' + session.body.data.sessionId;
+    await post(url + '/end').expect(409);
+    await api.get('/api/interviews' + url + '/report').set('Authorization', auth).expect(409);
     const answer = { answer: 'An array stores a sequence of elements.' };
     const result = await post(url + '/messages').send(answer).expect(200);
     expect(result.body.data.isInterviewComplete).toBe(true);
+    expect(generate).toHaveBeenCalledTimes(1);
     await post(url + '/messages').send(answer).expect(409);
     await post(url + '/end').expect(502);
+    expect(generate.mock.calls[1][0]).toContain(answer.answer);
     await post(url + '/end').expect(200);
     const report = await api.get('/api/interviews' + url + '/report').set('Authorization', auth).expect(200);
     expect(report.body.data.overallScore).toBe(82);
+    await post(url + '/end').expect(200);
+    expect(generate).toHaveBeenCalledTimes(3);
+    const history = await api.get('/api/interviews').set('Authorization', auth).expect(200);
+    expect(history.body.data).toMatchObject([{ status: 'completed', overallScore: 82 }]);
+  });
+
+  test('interview failures leave no empty sessions, hide old failed starts and allow retry', async () => {
+    const { default: sign } = await import('../src/utils/generateToken.js');
+    const { InterviewSession, InterviewMessage } = await import('../src/models/interview.model.js');
+    const userId = new mongoose.Types.ObjectId();
+    const auth = 'Bearer ' + sign({ _id: userId });
+    const post = path => api.post('/api/interviews' + path).set('Authorization', auth);
+    const body = { interviewType: 'HR', useResume: false };
+    process.env.GEMINI_API_KEY = 'fixture-key';
+    generate.mockReset();
+    generate.mockRejectedValueOnce({ status: 429 });
+    await post('').send(body).expect(429);
+    generate.mockResolvedValueOnce({ response: { text: () => '{"nextQuestion":"  "}' } });
+    await post('').send(body).expect(502);
+    expect(await InterviewSession.countDocuments({ userId })).toBe(0);
+    expect(await InterviewMessage.countDocuments({ userId })).toBe(0);
+    await InterviewSession.create({ userId, ...body, status: 'abandoned', currentQuestionNumber: 0 });
+    generate.mockRejectedValueOnce({ status: 503 })
+      .mockResolvedValueOnce({ response: { text: () => '{"nextQuestion":"Introduce yourself."}' } });
+    const session = await post('').send(body).expect(201);
+    const url = '/' + session.body.data.sessionId;
+    const history = await api.get('/api/interviews').set('Authorization', auth).expect(200);
+    expect(history.body.data).toMatchObject([{ status: 'in_progress', currentQuestionNumber: 1 }]);
+    generate.mockRejectedValueOnce({ status: 403 });
+    const answer = { answer: 'I am an engineering student.' };
+    await post(url + '/messages').send(answer).expect(503);
+    expect(await InterviewMessage.countDocuments({ userId })).toBe(1);
+    generate.mockResolvedValueOnce({ response: { text: () => '{"nextQuestion":"What do you enjoy?"}' } });
+    await post(url + '/messages').send(answer).expect(200);
+    expect(await InterviewMessage.countDocuments({ userId })).toBe(3);
   });
 });
-    expect(generate).toHaveBeenCalledTimes(1);
-    expect(generate.mock.calls[1][0]).toContain(answer.answer);

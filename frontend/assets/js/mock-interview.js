@@ -46,7 +46,7 @@
   // ── State ──
   let selectedTopics  = new Set(['Java', 'OOP', 'DBMS', 'SQL']);
   let interviewType   = 'Technical';
-  let interviewMode   = 'text';
+  const interviewMode = 'voice';
   let difficulty      = 'Intermediate';
   let useResume       = true;
   let selectedPDFFile = null;
@@ -77,11 +77,6 @@
   // ── Mode & Type from URL param ──
   const urlParams = new URLSearchParams(window.location.search);
   const modeParam = urlParams.get('mode');
-  const interviewModeParam = urlParams.get('interviewMode');
-  if (interviewModeParam === 'voice' || interviewModeParam === 'text') {
-    interviewMode = interviewModeParam;
-  }
-
   const MODE_MAP = {
     'Technical':         'Technical',
     'HR':                'HR',
@@ -95,7 +90,7 @@
 
   // ── Error / clear ──
   function showError(msg) {
-    errorBanner.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${msg}`;
+    errorBanner.textContent = msg;
     errorBanner.classList.add('show');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -190,17 +185,15 @@
     });
   }
 
-  wirePillGroup('modeGroup', v => { interviewMode = v; });
   wirePillGroup('typeGroup', v => { interviewType = v; updateLayout(); });
   wirePillGroup('difficultyGroup', v => { difficulty = v; });
 
-  // Sync modeGroup pill from query param
-  if (interviewModeParam === 'voice') {
-    const voicePill = document.querySelector('#modeGroup .option-pill[data-value="voice"]');
-    if (voicePill) {
-      document.querySelectorAll('#modeGroup .option-pill').forEach(p => p.classList.remove('selected'));
-      voicePill.classList.add('selected');
-    }
+  const voiceSupported = window.isSecureContext && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+  if (!voiceSupported) {
+    startBtn.disabled = true;
+    document.getElementById('voiceSetupNotice').textContent = !window.isSecureContext
+      ? 'Voice interviews require a secure connection. Open this site using HTTPS or localhost.'
+      : 'This browser does not support speech recognition. Open this page in a supported browser such as Chrome.';
   }
 
   // ── Resume tabs ──
@@ -315,6 +308,13 @@
   }
 
   // ── Start interview ──
+  const startLabel = startBtn.innerHTML;
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    // Back from a session restores the setup form as it was during the POST.
+    startBtn.disabled = !voiceSupported;
+    startBtn.innerHTML = startLabel;
+  });
   startBtn.addEventListener('click', async () => {
     clearError();
     const isResumeMode = RESUME_REQUIRED_TYPES.includes(interviewType);
@@ -360,13 +360,12 @@
       } else {
         // Auto-save text resume if provided in resume mode
         if (isResumeMode && activeResumeTab === 'text' && resumeTextarea?.value.trim()) {
-          try {
-            await fetch(`${API}/user/resume`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` },
-              body: JSON.stringify({ resumeData: resumeTextarea.value }),
-            });
-          } catch (_) { /* non-critical */ }
+          const saved = await fetch(`${API}/user/resume`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` },
+            body: JSON.stringify({ resumeData: resumeTextarea.value }),
+          });
+          if (!saved.ok) throw new Error('Could not save your resume. Please retry before starting.');
         }
 
         res = await fetch(`${API}/interviews`, {
@@ -393,7 +392,13 @@
     } catch (err) {
       showError(err.message || 'Something went wrong. Please try again.');
       startBtn.disabled = false;
-      startBtn.innerHTML = '<i class="fa-solid fa-play"></i> Start Interview';
+      startBtn.textContent = 'Retry interview';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn btn-secondary btn-sm';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', () => startBtn.click());
+      errorBanner.append(retry);
     }
   });
 

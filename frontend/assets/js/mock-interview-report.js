@@ -56,12 +56,6 @@
 
   async function loadReport() {
     try {
-      // First try to end the session (idempotent if already ended)
-      await fetch(`${API}/interviews/${sessionId}/end`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${getToken()}` },
-      });
-
       // Fetch full report (includes conversation + scores)
       const res = await fetch(`${API}/interviews/${sessionId}/report`, {
         headers: { 'Authorization': `Bearer ${getToken()}` },
@@ -157,7 +151,7 @@
       if (dimEntries.length > 0) {
         dimGrid.innerHTML = dimEntries.map(([key, val]) => `
           <div class="dim-card">
-            <div class="dim-label">${dimLabels[key] || key}</div>
+            <div class="dim-label">${escapeHtml(dimLabels[key] || key)}</div>
             <div class="dim-score" style="color:${getScoreColor(val)};">${val || 0}<span style="font-size:14px;color:var(--text-muted);font-weight:400;">/100</span></div>
           </div>
         `).join('');
@@ -185,7 +179,7 @@
         <div id="commBars">
           ${commEntries.map(([key, val]) => `
             <div class="topic-bar-row" style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-              <span class="topic-bar-name" style="min-width:140px;font-size:13px;font-weight:600;">${commLabels[key] || key}</span>
+              <span class="topic-bar-name" style="min-width:140px;font-size:13px;font-weight:600;">${escapeHtml(commLabels[key] || key)}</span>
               <div class="topic-bar-track" style="flex:1;height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
                 <div class="topic-bar-fill" style="width:${val || 0}%;height:100%;background:linear-gradient(90deg,#7c3aed,#c026d3);border-radius:999px;"></div>
               </div>
@@ -198,7 +192,9 @@
     }
 
     // Topic Performance
-    const topicPerf = r.topicPerformance || [];
+    const topicPerf = Array.isArray(r.topicPerformance) ? r.topicPerformance.filter(Boolean).map(item => ({
+      topic: item.topic, score: Math.max(0, Math.min(100, Number(item.score) || 0)),
+    })) : [];
     if (topicPerf.length > 0 && dimGrid) {
       const topicSection = document.createElement('div');
       topicSection.className = 'card';
@@ -219,7 +215,7 @@
     }
 
     // Strengths
-    const strengths = r.strengths || [];
+    const strengths = Array.isArray(r.strengths) ? r.strengths : [];
     const strengthsList = document.getElementById('strengthsList');
     if (strengthsList) {
       strengthsList.innerHTML = strengths.length
@@ -232,7 +228,7 @@
     }
 
     // Weaknesses / Improvements
-    const weaknesses = r.weaknesses || r.improvements || [];
+    const weaknesses = Array.isArray(r.weaknesses) ? r.weaknesses : (Array.isArray(r.improvements) ? r.improvements : []);
     const weaknessesList = document.getElementById('weaknessesList');
     if (weaknessesList) {
       weaknessesList.innerHTML = weaknesses.length
@@ -245,7 +241,7 @@
     }
 
     // Recommendations
-    const recs = r.recommendedTopics || [];
+    const recs = Array.isArray(r.recommendedTopics) ? r.recommendedTopics : [];
     const recsList = document.getElementById('recsList');
     if (recsList) {
       if (recs.length > 0) {

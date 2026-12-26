@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Exo+2:wght@400;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/navbar-logo.css">
   <link rel="stylesheet" href="../assets/css/interview-prep.css">
   <link rel="stylesheet" href="../assets/css/design-system.css">
   <link rel="icon" href="../assets/images/home-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/site-header.css">
 </head>
 <body>
 
@@ -20,32 +20,7 @@
   <nav class="navbar">
     <div class="nav-container">
       <div class="nav-logo">
-        <a href="home.html" class="cph-logo-link" aria-label="Career Prepare Hub Home">
-          <div class="cph-logo-wrapper" data-cph-logo>
-            <svg class="cph-logo-svg" viewBox="0 0 580 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Career Prepare Hub logo">
-              <defs>
-                <linearGradient id="cphTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="55%" stop-color="#3a8fd4" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <linearGradient id="cphFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <filter id="cphFrameShadow" x="-10%" y="-10%" width="120%" height="120%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#3a8fd4" flood-opacity="0.35" />
-                </filter>
-                <filter id="cphFrameGlow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#3a8fd4" flood-opacity="0.65" />
-                </filter>
-              </defs>
-              <path class="cph-frame-path" d="M 38,14  L 555,14  L 542,146  L 25,146  Z" />
-              <text class="cph-text-main" x="290" y="102" text-anchor="middle">CAREER PREPARE</text>
-              <text class="cph-text-hub" x="382" y="133" text-anchor="middle">HUB</text>
-            </svg>
-          </div>
-        </a>
+        <a class="site-brand" href="home.html" aria-label="Career Prepare Hub Home"><img src="../assets/images/home-mark.svg" width="36" height="36" alt="">Career Prepare Hub</a>
       </div>
       <div class="nav-right">
         <div id="navUserBadge" class="nav-user-badge hidden"></div>
@@ -105,16 +80,13 @@
               <i class="fa-solid fa-microphone"></i>
             </div>
             <div>
-              <div class="voice-mode-title">Voice interview mode</div>
-              <div class="voice-mode-description">Answer aloud with live transcription, editable transcripts, and spoken questions.</div>
+              <div class="voice-mode-title">Voice interviews</div>
+              <div class="voice-mode-description">Listen to each question, record your answer and review the transcript before submitting.</div>
             </div>
           </div>
           <div class="voice-mode-actions">
-            <a href="mock-interview.html?interviewMode=voice" class="btn btn-primary">
-              <i class="fa-solid fa-microphone"></i> Try Voice Mode
-            </a>
-            <a href="mock-interview.html?interviewMode=text" class="btn btn-secondary">
-              <i class="fa-solid fa-keyboard"></i> Text Mode
+            <a href="mock-interview.html" class="btn btn-primary">
+              <i class="fa-solid fa-microphone"></i> Start voice interview
             </a>
           </div>
         </div>
@@ -233,7 +205,7 @@
               </div>
               <div class="mode-badge badge-green">HR ROUND</div>
               <h2 class="mode-title">HR Interview</h2>
-              <p class="mode-desc">Practice behavioral and soft-skills questions. The AI evaluates communication, clarity, and professional articulation from your written answers.</p>
+              <p class="mode-desc">Practice behavioral and soft-skills questions. The AI evaluates communication, clarity, and professional articulation from your spoken answers.</p>
               <div class="mode-features">
                 <div class="mode-feature">
                   <i class="fa-solid fa-check-circle"></i>
@@ -245,7 +217,7 @@
                 </div>
                 <div class="mode-feature">
                   <i class="fa-solid fa-check-circle"></i>
-                  <span>AI Communication Assessment (text-based)</span>
+                  <span>AI Communication Assessment (transcript-based)</span>
                 </div>
                 <div class="mode-feature mode-feature-optional">
                   <i class="fa-solid fa-file-lines"></i>
@@ -321,7 +293,7 @@
           </div>
           <div class="info-card-body">
             <h3>About AI Communication Assessment</h3>
-            <p>CareerPrepHub evaluates your <strong>written communication</strong> from your text answers — not voice, tone, pronunciation, or facial expressions. The assessment covers <strong>clarity, answer structure, conciseness, technical vocabulary, and completeness</strong>. This gives you actionable feedback on how clearly you express technical concepts in writing.</p>
+            <p>CareerPrepHub uses your speech transcript to assess clarity, structure, technical vocabulary and completeness. It does not score your voice, pronunciation or facial expressions.</p>
           </div>
         </div>
       </div>
@@ -358,8 +330,6 @@
       </div>
     </div>
   </footer>
-
-  <script src="../assets/js/navbar-logo.js"></script>
   <script src="../assets/js/auth-common.js"></script>
   <script src="../assets/js/interview-prep.js"></script>
 </body>

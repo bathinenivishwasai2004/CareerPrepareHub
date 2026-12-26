@@ -8,8 +8,8 @@ export const createSessionSchema = Joi.object({
     .valid(...VALID_INTERVIEW_TYPES)
     .required(),
   mode: Joi.string()
-    .valid('text', 'voice')
-    .default('text'),
+    .valid('voice')
+    .default('voice'),
   selectedTopics: Joi.array()
     .items(Joi.string().trim().max(60))
     .min(0)

@@ -70,7 +70,7 @@ const resolveResumeContext = async (userId, useResume, pdfResumeContext = '') =>
 ───────────────────────────────────────────────── */
 export const createSession = async (userId, {
   interviewType,
-  mode = 'text',
+  mode = 'voice',
   selectedTopics,
   difficulty,
   questionLimit,
@@ -93,45 +93,25 @@ export const createSession = async (userId, {
     );
   }
 
-  // Create the session document
-  const session = await InterviewSession.create({
-    userId: userOid,
+  const aiResult = await generateNextQuestion({
     interviewType,
-    mode: mode || 'text',
     selectedTopics: selectedTopics || [],
     difficulty: difficulty || 'Intermediate',
     questionLimit: questionLimit || 10,
-    useResume: Boolean(useResume || needsResume),
     currentQuestionNumber: 0,
-    status: 'in_progress',
-    startedAt: new Date(),
-    report: null,
+    resumeContext,
+    previousQuestions: [],
+    conversationHistory: [],
+    candidateAnswer: '',
   });
 
-  if (resumeContext) {
-    await InterviewSession.findByIdAndUpdate(session._id, {
-      'report': { _resumeContext: resumeContext },
-    });
-  }
-
-  let aiResult;
-  try {
-    aiResult = await generateNextQuestion({
-      interviewType,
-      selectedTopics: selectedTopics || [],
-      difficulty: difficulty || 'Intermediate',
-      questionLimit: questionLimit || 10,
-      currentQuestionNumber: 0,
-      resumeContext,
-      previousQuestions: [],
-      conversationHistory: [],
-      candidateAnswer: '',
-    });
-  } catch (err) {
-    await InterviewSession.findByIdAndUpdate(session._id, { status: 'abandoned' });
-    throw err;
-  }
-
+  // Do not persist a session (or resume context) until Gemini returns a question.
+  const session = new InterviewSession({
+    userId: userOid, interviewType, mode, selectedTopics, difficulty, questionLimit,
+    useResume: Boolean(useResume || needsResume),
+    currentQuestionNumber: 1,
+    report: resumeContext ? { _resumeContext: resumeContext } : null,
+  });
   const message = await InterviewMessage.create({
     sessionId: session._id,
     userId: userOid,
@@ -140,13 +120,16 @@ export const createSession = async (userId, {
     questionNumber: 1,
     topic: aiResult.topic,
     difficulty: aiResult.difficulty,
-    mode: mode || 'text',
+    mode,
     evaluation: null,
   });
 
-  await InterviewSession.findByIdAndUpdate(session._id, {
-    currentQuestionNumber: 1,
-  });
+  try {
+    await session.save();
+  } catch (error) {
+    await InterviewMessage.deleteOne({ _id: message._id, sessionId: session._id });
+    throw error;
+  }
 
   logger.info(`Interview session created: ${session._id} for user ${userId} (type: ${interviewType}, mode: ${mode})`);
 
@@ -208,7 +191,8 @@ export const getSession = async (userId, sessionId) => {
 
 export const listSessions = async (userId) => {
   const userOid = toOid(userId, 'userId');
-  const sessions = await InterviewSession.find({ userId: userOid })
+  const sessions = await InterviewSession.find({ userId: userOid, currentQuestionNumber: { $gt: 0 } })
+    .select('-report')
     .sort({ createdAt: -1 })
     .lean();
 
@@ -311,7 +295,7 @@ export const submitMessage = async (userId, sessionId, { answer }) => {
     questionNumber: session.currentQuestionNumber,
     topic: existingMessages.filter((m) => m.role === 'interviewer').at(-1)?.topic || '',
     difficulty: '',
-    mode: session.mode || 'text',
+    mode: 'voice',
     evaluation: aiResult?.evaluation ?? null,
   });
 
@@ -325,13 +309,14 @@ export const submitMessage = async (userId, sessionId, { answer }) => {
       questionNumber: nextQuestionNumber,
       topic: aiResult.topic,
       difficulty: aiResult.difficulty,
-      mode: session.mode || 'text',
+      mode: 'voice',
       evaluation: null,
     });
 
     // Update session question counter
     await InterviewSession.findByIdAndUpdate(session._id, {
       currentQuestionNumber: nextQuestionNumber,
+      mode: 'voice',
     });
   }
 
@@ -376,6 +361,10 @@ export const endSession = async (userId, sessionId) => {
   const messages = await InterviewMessage.find({ sessionId: session._id })
     .sort({ createdAt: 1 })
     .lean();
+
+  if (session.status !== 'in_progress' || !messages.some(message => message.role === 'candidate')) {
+    throw new ApiError('Answer at least one question before generating a report.', 409, 'NO_INTERVIEW_ANSWERS');
+  }
 
   // Resolve resume context for report
   let resumeContext = '';

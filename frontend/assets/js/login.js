@@ -7,9 +7,23 @@ const togglePasswordBtn = document.getElementById('togglePassword');
 
 ensureSessionValidity();
 
+const getLoginDestination = () => {
+  const requested = new URLSearchParams(window.location.search).get('next');
+  if (!requested) return 'home.html';
+  try {
+    const target = new URL(requested, window.location.href);
+    if (target.origin !== window.location.origin || !/^\/pages\/[a-z0-9-]+\.html$/.test(target.pathname)) {
+      return 'home.html';
+    }
+    return target.pathname + target.search + target.hash;
+  } catch (_error) {
+    return 'home.html';
+  }
+};
+
 const activeSession = getCurrentSessionUser();
 if (activeSession) {
-  location.replace('home.html');
+  location.replace(getLoginDestination());
 }
 
 
@@ -37,7 +51,7 @@ const completeLogin = (payload, successMessage) => {
   try { loginForm?.reset(); } catch (_) {}
 
   setTimeout(() => {
-    window.location.href = 'home.html';
+    window.location.href = getLoginDestination();
   }, 400);
 };
 

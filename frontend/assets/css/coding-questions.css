@@ -1022,3 +1022,20 @@ body {
     flex-direction: column;
   }
 }
+.problem-view-tabs { display: flex; gap: 20px; border-bottom: 1px solid #e5e7eb; margin: 8px 0 18px; }
+.problem-view-tab { border: 0; border-bottom: 2px solid transparent; background: #fff; color: #111; padding: 10px 2px; font: inherit; cursor: pointer; }
+.problem-view-tab.active { border-bottom-color: #059669; color: #065f46; font-weight: 700; }
+.submissions-view { min-width: 0; padding-bottom: 20px; }
+.submission-history-list { display: grid; gap: 8px; }
+.submission-history-item { width: 100%; text-align: left; border: 1px solid #e5e7eb; background: #fff; padding: 12px; cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font: inherit; }
+.submission-history-item:hover, .submission-history-item:focus-visible { border-color: #059669; }
+.submission-history-item small { color: #52525b; }
+.submission-verdict.accepted { color: #047857; }
+.submission-verdict.rejected { color: #b91c1c; }
+.submission-verdict.warning { color: #a16207; }
+.submission-detail { margin-top: 20px; border: 1px solid #e5e7eb; padding: 16px; min-width: 0; }
+.submission-detail dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.submission-detail dt { color: #52525b; font-size: 13px; }
+.submission-detail dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.submission-detail pre { max-height: 360px; overflow: auto; }
+@media (max-width: 640px) { .submission-detail dl { grid-template-columns: 1fr; } }

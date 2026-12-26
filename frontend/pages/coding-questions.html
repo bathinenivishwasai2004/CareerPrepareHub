@@ -7,43 +7,34 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/navbar-logo.css">
   <link rel="stylesheet" href="../assets/css/auth-modal.css">
   <link rel="stylesheet" href="../assets/css/coding-questions.css">
   <title>Coding Questions - Career Prepare Hub</title>
   <link rel="stylesheet" href="../assets/css/design-system.css">
   <link rel="icon" href="../assets/images/home-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/site-header.css">
+  <style>
+    .coding-main { width: min(100% - 2 * var(--site-gutter), 1100px); max-width: 1100px; margin: 28px auto 64px; padding: 0; }
+    .workspace-filters { width: 100%; }
+    .coding-workspace, .workspace-panel.split-layout { min-height: 0; }
+    .workspace-panel.split-layout { display: block; }
+    .coding-workspace .problem-panel { width: 100%; padding: clamp(18px, 3vw, 32px); }
+    .problem-scrollable { max-height: none; overflow: visible; padding: 0; }
+    .question-test-case { margin: 16px 0; padding: 16px; border: 1px solid #dedede; }
+    .question-test-case h4 { margin: 0 0 12px; }
+    .question-test-case pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .solved-control { padding: 16px 0; border-bottom: 1px solid #dedede; }
+    .solved-control .nav-btn { background: #059669; color: #fff; border: 1px solid #059669; }
+    .solved-control p, .solved-control span { color: #52525b; font-size: 14px; margin: 8px 0 0; }
+    .solved-control span { margin-left: 10px; }
+    @media (max-width: 700px) { .coding-main { margin-top: 20px; } .workspace-filters { grid-template-columns: 1fr; } .problem-header-row { flex-wrap: wrap; } }
+  </style>
 </head>
 <body data-restricted-page="true">
   <nav class="navbar">
     <div class="nav-container">
       <div class="nav-logo">
-        <a href="home.html" class="cph-logo-link" aria-label="Career Prepare Hub Home">
-          <div class="cph-logo-wrapper" data-cph-logo>
-            <svg class="cph-logo-svg" viewBox="0 0 580 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Career Prepare Hub logo">
-              <defs>
-                <linearGradient id="cphTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="55%" stop-color="#3a8fd4" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <linearGradient id="cphFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#6ec6f5" />
-                  <stop offset="100%" stop-color="#1a5fa8" />
-                </linearGradient>
-                <filter id="cphFrameShadow" x="-10%" y="-10%" width="120%" height="120%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#3a8fd4" flood-opacity="0.35" />
-                </filter>
-                <filter id="cphFrameGlow" x="-15%" y="-15%" width="130%" height="130%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#3a8fd4" flood-opacity="0.65" />
-                </filter>
-              </defs>
-              <path class="cph-frame-path" d="M 38,14  L 555,14  L 542,146  L 25,146  Z" />
-              <text class="cph-text-main" x="290" y="102" text-anchor="middle">CAREER PREPARE</text>
-              <text class="cph-text-hub" x="382" y="133" text-anchor="middle">HUB</text>
-            </svg>
-          </div>
-        </a>
+        <a class="site-brand" href="home.html" aria-label="Career Prepare Hub Home"><img src="../assets/images/home-mark.svg" width="36" height="36" alt="">Career Prepare Hub</a>
       </div>
     </div>
   </nav>
@@ -99,7 +90,8 @@
                 </div>
               </div>
 
-              <article class="problem-content-card">
+              <article id="descriptionView" class="problem-content-card">
+                <div class="solved-control"><button id="markSolvedBtn" type="button" class="nav-btn" disabled>Loading progress…</button><span id="markSolvedStatus" role="status"></span><p>Track your own progress after practicing this question.</p></div>
                 <section class="problem-section">
                   <h3>Description</h3>
                   <p id="problemDescription">Select a question from the active filters.</p>
@@ -133,6 +125,7 @@
                   </div>
                   <ul id="problemHints" class="hints-list hidden"></ul>
                 </section>
+                <section class="problem-section"><h3>Test cases</h3><div id="questionTestCases">Loading test cases…</div></section>
               </article>
             </div>
 
@@ -148,167 +141,15 @@
             </div>
           </section>
 
-          <section class="editor-panel panel-card">
-            <div class="editor-shell">
-              <div class="editor-header" aria-label="Editor header">
-                <div class="editor-header-right minimal-editor-tools">
-                  <label class="language-select-wrap compact-language-selector minimal-language-selector" for="languageSelect">
-                    <select id="languageSelect" aria-label="Select programming language">
-                      <option value="python">Python</option>
-                      <option value="java">Java</option>
-                      <option value="c">C</option>
-                      <option value="cpp">C++</option>
-                      <option value="javascript">JavaScript</option>
-                    </select>
-                  </label>
-
-                  <button id="timerLauncherBtn" class="timer-launcher-btn" type="button" aria-label="Open timer settings">
-                    <i class="fa-solid fa-stopwatch" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-
-              <div id="monacoLoaderState" class="editor-loading">Loading Monaco Editor...</div>
-              <div id="editorContainer" class="editor-container" aria-label="Code editor"></div>
-
-              <section class="terminal-panel">
-                <div class="terminal-tabs" role="tablist" aria-label="Output tabs">
-                  <button class="terminal-tab active" id="tabTestResult" type="button" data-tab="test-result" role="tab" aria-selected="true">Test Result</button>
-                  <button class="terminal-tab" id="tabOutput" type="button" data-tab="output" role="tab" aria-selected="false">Output</button>
-                  <button class="terminal-tab" id="tabConsole" type="button" data-tab="console" role="tab" aria-selected="false">Console</button>
-                </div>
-
-                <div class="terminal-content compact-terminal-content">
-                  <div id="panelTestResult" class="terminal-view active" role="tabpanel">
-                    <div class="result-summary-grid compact-summary-grid">
-                      <article class="result-stat-card compact-stat-card">
-                        <span>Status</span>
-                        <strong id="submissionStatus">Idle</strong>
-                      </article>
-                      <article class="result-stat-card compact-stat-card">
-                        <span>Runtime</span>
-                        <strong id="submissionRuntime">--</strong>
-                      </article>
-                      <article class="result-stat-card compact-stat-card">
-                        <span>Memory</span>
-                        <strong id="submissionMemory">--</strong>
-                      </article>
-                    </div>
-
-                    <div class="result-table-card">
-                      <div class="result-table-wrap">
-                        <table class="result-summary-table" aria-label="Submission summary">
-                          <thead>
-                            <tr>
-                              <th>Subtask</th>
-                              <th>Result</th>
-                              <th>Score</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr>
-                              <td id="summarySubtask">1</td>
-                              <td id="summaryResult">Idle</td>
-                              <td id="summaryScore">--</td>
-                            </tr>
-                          </tbody>
-                          <tfoot>
-                            <tr>
-                              <td colspan="2">Execution Summary</td>
-                              <td id="summaryFooter">Awaiting execution</td>
-                            </tr>
-                          </tfoot>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div id="panelOutput" class="terminal-view" role="tabpanel" hidden>
-                    <div class="terminal-blocks compact-terminal-blocks">
-                      <div class="terminal-block compact-terminal-block">
-                        <h4>Custom Input</h4>
-                        <textarea id="customInputEditor" class="custom-input-editor" spellcheck="false" placeholder="Enter custom input here..."></textarea>
-                        <pre id="runInput">--</pre>
-                      </div>
-                      <div class="terminal-block grid-two compact-grid-two">
-                        <div>
-                          <h4>Expected Output</h4>
-                          <pre id="expectedOutput">--</pre>
-                        </div>
-                        <div>
-                          <h4>Your Output</h4>
-                          <pre id="userOutput">--</pre>
-                        </div>
-                      </div>
-                      <div class="terminal-block compact-terminal-block">
-                        <h4>Execution Result</h4>
-                        <pre id="executionResult">Run or submit code to view results.</pre>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div id="panelConsole" class="terminal-view" role="tabpanel" hidden>
-                    <div class="terminal-block full-height compact-terminal-block">
-                      <h4>Output & Errors</h4>
-                      <pre id="consoleOutput">Console output will appear here.</pre>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="editor-actions">
-                  <button id="runCodeBtn" class="action-btn secondary" type="button">
-                    <i class="fa-solid fa-play"></i>
-                    Run
-                  </button>
-                  <button id="submitCodeBtn" class="action-btn primary" type="button">
-                    <i class="fa-solid fa-paper-plane"></i>
-                    Submit
-                  </button>
-                  <button id="nextAfterSubmitBtn" class="action-btn success hidden" type="button">
-                    <i class="fa-solid fa-forward"></i>
-                    Next Question
-                  </button>
-                </div>
-              </section>
-            </div>
-          </section>
         </section>
       </section>
     </section>
 
 
 
-    <div id="timeUpModal" class="time-up-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="timeUpTitle">
-      <div class="time-up-modal-backdrop" data-close-time-up="true"></div>
-      <div class="time-up-modal-card">
-        <h3 id="timeUpTitle">Time's Up</h3>
-        <p>Your timer has ended. The editor is now read-only. You can still submit your current solution.</p>
-        <div class="time-up-actions">
-          <button id="timeUpSubmitBtn" class="action-btn primary" type="button">Submit Solution</button>
-          <button id="timeUpRetryBtn" class="action-btn success" type="button">Retry</button>
-          <button id="timeUpCloseBtn" class="action-btn secondary" type="button">Close</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="timerSetupModal" class="timer-setup-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="timerSetupTitle">
-      <div class="timer-setup-backdrop" data-close-timer-setup="true"></div>
-      <div class="timer-setup-card">
-        <h3 id="timerSetupTitle">Set Timer</h3>
-        <input id="timerMinutesInput" type="number" min="1" step="1" placeholder="Enter minutes" aria-label="Timer in minutes">
-        <div class="timer-setup-actions">
-          <button id="timerStartBtn" class="action-btn primary" type="button">Start</button>
-          <button id="timerStopBtn" class="action-btn secondary" type="button">Stop</button>
-        </div>
-      </div>
-    </div>
-
   </main>
-
-  <script src="../assets/js/navbar-logo.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
   <script src="../assets/js/auth-common.js"></script>
-  <script src="../assets/js/coding-questions.js"></script>
+  <script src="../assets/js/coding-question-browser.js"></script>
   <script src="../assets/js/auth-gate.js"></script>
 </body>
 </html>

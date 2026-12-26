@@ -6,6 +6,7 @@ const aptitudeQuestionSchema = new mongoose.Schema({
     required: true,
     trim: true,
   },
+  isPremium: { type: Boolean, default: false },
   options: {
     type: [String],
     required: true,

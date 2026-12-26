@@ -3,6 +3,15 @@ import CodingQuestion from '../models/codingQuestion.model.js';
 import { DEFAULT_LIMIT, DEFAULT_PAGE, MAX_LIMIT } from '../config/constants.js';
 import { ApiError } from '../middleware/error.middleware.js';
 import { escapeRegex } from '../utils/regex.js';
+import { readFile } from 'node:fs/promises';
+
+let questionBankPromise;
+const questionBank = () => {
+  questionBankPromise ||= readFile(new URL('../../scripts/data/questions.json', import.meta.url), 'utf8')
+    .then(content => JSON.parse(content))
+    .catch(() => []);
+  return questionBankPromise;
+};
 
 const normalize = (value = '') => String(value).trim().toLowerCase();
 const toInt = (v, fallback) => {
@@ -90,7 +99,7 @@ export const getCodingList = async (query = {}) => {
   const [items, total] = await Promise.all([
     CodingQuestion.find(filters)
       .select('-testCases')
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: 1 })
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -101,21 +110,24 @@ export const getCodingList = async (query = {}) => {
 };
 
 
-export const getCodingById = async ({ id }) => {
+export async function checkCodingAccess(id, user) {
+  if (typeof id !== 'string' || !/^[a-f0-9]{24}$/i.test(id)) throw new ApiError('Invalid problem ID', 400);
+  const question = await CodingQuestion.findById(id).select('difficulty isPremium').lean();
+  if (!question) throw new ApiError('Coding question not found', 404, 'CODING_NOT_FOUND');
+}
+
+export const getCodingById = async ({ id, user }) => {
   const question = await CodingQuestion.findById(id).lean();
   if (!question) throw new ApiError('Coding question not found', 404, 'CODING_NOT_FOUND');
 
-
-  // ── Strip hidden test cases from API response ─────────────────────────────
-  // Hidden test cases are executed on the backend during submit, but their
-  // input/output data must NEVER be exposed to the client. Only visible
-  // (isHidden: false) test cases are included in the response — and even those
-  // are sanitised to remove internal comparator configuration.
-  if (Array.isArray(question.testCases)) {
-    question.testCases = question.testCases
-      .filter((tc) => !tc.isHidden)               // Remove hidden cases entirely
-      .map(({ input, output }) => ({ input, output })); // Strip internal fields
-  }
+  const normalizeField = value => String(value ?? '').trim().toLowerCase();
+  const matches = (await questionBank()).filter(item => normalizeField(item.title) === normalizeField(question.title));
+  const matchingSamples = matches.filter(item => normalizeField(item.sampleInput) === normalizeField(question.sampleInput) && normalizeField(item.sampleOutput) === normalizeField(question.sampleOutput));
+  const sources = matches.length === 1 ? matches : matchingSamples;
+  const cases = [...(question.testCases || []), ...sources.flatMap(source => source.testCases || [])];
+  const seen = new Set();
+  question.testCases = cases.map(({ input, output }) => ({ input, output }))
+    .filter(item => { const key = JSON.stringify([item.input, item.output]); if (seen.has(key)) return false; seen.add(key); return true; });
 
   return question;
 };

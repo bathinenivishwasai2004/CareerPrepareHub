@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import connectDB from '../src/config/db.js';
 import logger from '../src/logger/index.js';
 import { Roadmap, RoadmapStage, RoadmapTopic } from '../src/models/roadmap.model.js';
@@ -1356,52 +1357,43 @@ const roadmapsData = [
   }
 ];
 
-async function seedRoadmaps() {
-  try {
-    logger.info('Connecting to Database for Roadmap Seeding...');
-    await connectDB();
-
-    logger.info('Clearing existing Roadmaps, Stages, and Topics...');
-    await Roadmap.deleteMany({});
-    await RoadmapStage.deleteMany({});
-    await RoadmapTopic.deleteMany({});
-
+export async function seedRoadmaps() {
     let totalStagesCreated = 0;
     let totalTopicsCreated = 0;
 
     for (const rData of roadmapsData) {
       const { stages, ...roadmapInfo } = rData;
-      const createdRoadmap = await Roadmap.create(roadmapInfo);
+      const createdRoadmap = await Roadmap.findOneAndUpdate({ slug: roadmapInfo.slug }, { $set: roadmapInfo }, { upsert: true, new: true });
       logger.info(`Created Roadmap: ${createdRoadmap.title} (${createdRoadmap.slug})`);
 
       for (let sIndex = 0; sIndex < stages.length; sIndex++) {
         const { topics, ...stageInfo } = stages[sIndex];
-        const createdStage = await RoadmapStage.create({
+        const createdStage = await RoadmapStage.findOneAndUpdate({ roadmapId: createdRoadmap._id, title: stageInfo.title }, {
           ...stageInfo,
           roadmapId: createdRoadmap._id,
           order: sIndex + 1,
-        });
+        }, { upsert: true, new: true });
         totalStagesCreated++;
 
         for (let tIndex = 0; tIndex < topics.length; tIndex++) {
           const topicInfo = topics[tIndex];
-          await RoadmapTopic.create({
+          await RoadmapTopic.findOneAndUpdate({ stageId: createdStage._id, title: topicInfo.title }, {
             ...topicInfo,
             stageId: createdStage._id,
             roadmapId: createdRoadmap._id,
             order: tIndex + 1,
-          });
+          }, { upsert: true, new: true });
           totalTopicsCreated++;
         }
       }
     }
 
     logger.info(`Successfully seeded ${roadmapsData.length} Roadmaps, ${totalStagesCreated} Stages, and ${totalTopicsCreated} Topics.`);
-    process.exit(0);
-  } catch (error) {
-    logger.error(`Failed to seed roadmaps: ${error.message}`);
-    process.exit(1);
-  }
 }
 
-seedRoadmaps();
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  connectDB().then(seedRoadmaps).then(() => process.exit(0)).catch(error => {
+    logger.error(error.message);
+    process.exit(1);
+  });
+}

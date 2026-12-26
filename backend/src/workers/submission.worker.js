@@ -5,9 +5,14 @@ import { createConnection, heartbeatKey } from '../queue/queues.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { handleSubmissionJob } from '../queue/jobHandlers.js';
+import { recoverOrphanedSubmissions } from '../queue/recovery.js';
+import Submission from '../models/submission.model.js';
+import { getRun, updateRun } from '../queue/runStore.js';
 
 let worker = null;
 let heartbeat;
+let recoveryTimer;
+let recoveryQueue;
 const docker = promisify(execFile);
 
 const startWorker = async () => {
@@ -15,8 +20,9 @@ const startWorker = async () => {
   await docker('docker', ['image', 'inspect', '--format', '{{.Id}}',
     env.judgeImageJava, env.judgeImagePython, env.judgeImageCpp, env.judgeImageJavascript], { timeout: 10000 });
   await connectDB();
-  const { Worker } = await import('bullmq');
+  const { Worker, Queue } = await import('bullmq');
   const connection = createConnection(true);
+  recoveryQueue = new Queue(env.judgeQueueName, { connection });
   worker = new Worker(env.judgeQueueName, handleSubmissionJob, {
     connection,
     concurrency: env.judgeWorkerConcurrency,
@@ -31,13 +37,24 @@ const startWorker = async () => {
     });
   });
 
-  worker.on('failed', (job, error) => {
+  worker.on('failed', async (job, error) => {
     logger.error({
       message: 'Worker failed submission job',
       jobId: String(job?.id || ''),
       submissionId: String(job?.data?.submissionId || ''),
       error: error.message,
     });
+    if (!job || job.attemptsMade < (job.opts.attempts || 1)) return;
+    if (job.name === 'judge-run') {
+      const run = await getRun(String(job.data?.runId || '')).catch(() => null);
+      if (run && ['QUEUED', 'RUNNING'].includes(run.status)) {
+        await updateRun(String(job.data.runId), { status: 'System Error', sourceCode: undefined,
+          runtimeError: 'Judge stopped before completing the run' }, true).catch(() => {});
+      }
+    } else {
+      await Submission.updateOne({ _id: job.data?.submissionId, status: { $in: ['QUEUED', 'RUNNING'] } },
+        { $set: { status: 'System Error', runtimeError: 'Judge stopped before completing the submission', finishedAt: new Date() } });
+    }
   });
 
   worker.on('error', (error) => {
@@ -45,6 +62,9 @@ const startWorker = async () => {
   });
 
   await worker.waitUntilReady();
+  await recoverOrphanedSubmissions(recoveryQueue);
+  recoveryTimer = setInterval(() => recoverOrphanedSubmissions(recoveryQueue).catch(error =>
+    logger.warn({ message: 'Submission recovery failed', error: error.message })), 60000);
   const announce = async () => {
     if (connection.status === 'ready' && worker.isRunning()) {
       await connection.set(heartbeatKey, '1', 'EX', 30);
@@ -58,8 +78,10 @@ const startWorker = async () => {
 
 const shutdown = async (signal) => {
   clearInterval(heartbeat);
+  clearInterval(recoveryTimer);
   logger.info({ message: 'Shutting down submission worker', signal });
   if (worker) await worker.close();
+  if (recoveryQueue) await recoveryQueue.close();
   process.exit(0);
 };
 

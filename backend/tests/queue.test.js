@@ -10,9 +10,17 @@ jest.unstable_mockModule('ioredis', () => ({
   },
 }));
 jest.unstable_mockModule('bullmq', () => ({ Queue: class {} }));
+jest.unstable_mockModule('../src/middleware/auth.middleware.js', () => ({
+  protect: (req, _res, next) => { req.user = { id: 'fixture' }; next(); },
+  optionalAuth: (_req, _res, next) => next(),
+}));
+jest.unstable_mockModule('../src/middleware/judgeLimit.middleware.js', () => ({
+  judgeRateLimit: () => (_req, _res, next) => next(),
+}));
 const noop = (_req, res) => res.sendStatus(204);
 jest.unstable_mockModule('../src/controllers/execution.controller.js', () => ({
   runCode: noop, submitCode: noop, debugCode: noop, getSubmissionResult: noop,
+  getRunResult: noop, getMySubmissions: noop, getQuestionSubmissions: noop, getLatestAcceptedSubmission: noop,
 }));
 const routes = (await import('../src/routes/execution.routes.js')).default;
 const app = express().use('/api', routes);
@@ -28,8 +36,8 @@ test('judge distinguishes redis failure, absent worker and ready worker', async 
   await request(app).get('/api/judge/health').expect(503, { redis: false, worker: false });
   exists.mockResolvedValue(0);
   await request(app).get('/api/judge/health').expect(503, { redis: true, worker: false });
-  for (const route of ['run', 'submit']) await request(app).post('/api/' + route).expect(503);
+  for (const route of ['run', 'submit']) await request(app).post('/api/' + route).expect(410);
   exists.mockResolvedValue(1);
   await request(app).get('/api/judge/health').expect(200, { redis: true, worker: true });
-  await request(app).post('/api/run').expect(204);
+  for (const route of ['run', 'submit']) await request(app).post('/api/' + route).expect(410);
 });

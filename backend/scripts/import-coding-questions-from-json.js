@@ -25,10 +25,9 @@ const buildTestCases = (item) => {
   const normalized = source
     .map((tc) => {
       const input = String(tc?.input ?? '').trim();
-      const rawOutput = String(tc?.output ?? '').trim();
-      const output = rawOutput || fallbackOutput;
+      const output = String(tc?.output ?? fallbackOutput).trim();
 
-      if (!input || !output) return null;
+      if (!input || (tc?.output == null && !fallbackOutput)) return null;
 
       return {
         input,

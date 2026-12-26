@@ -8,6 +8,7 @@
   <link rel="icon" href="../assets/images/home-mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/css/landing.css">
+  <link rel="stylesheet" href="../assets/css/site-header.css">
 </head>
 <body id="home">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -26,7 +27,7 @@
 
   <header class="navbar">
     <nav class="wrap nav-inner" aria-label="Main">
-      <a class="brand" href="#home"><svg aria-hidden="true"><use href="#mark"/></svg>Career Prepare Hub</a>
+      <a class="brand site-brand" href="#home"><img src="../assets/images/home-mark.svg" width="36" height="36" alt="">Career Prepare Hub</a>
       <div class="nav-menu" id="menu">
         <a href="#home" aria-current="page">Home</a>
         <a href="/pages/roadmap.html" data-practice>Roadmaps</a>
@@ -106,9 +107,48 @@
     </nav>
 
     <section class="dashboard hidden" id="dashboard" aria-labelledby="dashboard-title">
-      <div class="dashboard-heading"><div><p class="eyebrow">YOUR PROGRESS</p><h2 id="dashboard-title">Your dashboard</h2><p>Correct answers and accepted submissions from your practice.</p></div><a class="button" href="/pages/roadmap.html">Browse roadmaps</a></div>
-      <div class="dashboard-stats"><div><strong id="aptitudeSolvedCount">0</strong><span>Aptitude solved</span></div><div><strong id="codingSolvedCount">0</strong><span>Coding solved</span></div></div>
-      <div class="dashboard-detail"><div><h3>Current roadmap</h3><p id="dashboardRoadmapStatus">Loading roadmap…</p><a id="dashboardRoadmapLink" class="dashboard-roadmap-link hidden" href="/pages/roadmap.html">Continue roadmap →</a></div><div><h3>Last 10 solved coding questions</h3><p id="dashboardCodingStatus">Loading solved questions…</p><ol id="dashboardCodingList" class="dashboard-coding-list"></ol></div></div>
+      <div class="dashboard-heading"><div><p class="eyebrow">YOUR PROGRESS</p><h2 id="dashboard-title">Your dashboard</h2><p>Track the questions you mark as solved and your aptitude progress.</p></div><a class="button" href="/pages/coding-questions.html">Keep practicing →</a></div>
+      <div class="dashboard-overview">
+        <div class="dashboard-panel dashboard-solved-panel">
+          <div class="dashboard-ring" id="dashboardSolvedRing" role="img" aria-label="Coding questions solved">
+            <div class="dashboard-ring-inner"><strong id="codingSolvedCount">0</strong><span>of <span id="codingQuestionCount">0</span> coding questions</span><b>Solved</b></div>
+          </div>
+          <div class="dashboard-difficulties" aria-label="Coding progress by difficulty">
+            <div><span>Easy</span><strong id="easySolvedCount">0</strong></div>
+            <div><span>Medium</span><strong id="mediumSolvedCount">0</strong></div>
+            <div><span>Hard</span><strong id="hardSolvedCount">0</strong></div>
+          </div>
+          <p class="dashboard-attempting"><strong id="attemptedCodingCount">0</strong> attempting</p>
+        </div>
+        <div class="dashboard-panel dashboard-other-panel">
+          <p class="eyebrow">BEYOND CODING</p><div><strong id="aptitudeSolvedCount">0</strong><span>Aptitude questions solved</span></div>
+          <div class="dashboard-roadmap"><h3>Current roadmap</h3><p id="dashboardRoadmapStatus">Loading roadmap…</p><a id="dashboardRoadmapLink" class="dashboard-roadmap-link hidden" href="/pages/roadmap.html">Continue roadmap →</a></div>
+        </div>
+      </div>
+      <div class="dashboard-panel dashboard-activity">
+        <div class="activity-history">
+          <p class="eyebrow">Practice history</p>
+          <div class="activity-filters">
+            <label>Year
+              <select id="activityYear" disabled><option value="">Last 365 days</option></select>
+            </label>
+            <label>Month
+              <select id="activityMonth" disabled><option value="">All months</option></select>
+            </label>
+          </div>
+        </div>
+        <div class="dashboard-section-heading">
+          <div aria-live="polite">
+            <h3><strong id="dashboardSubmissionCount">0 practice activities</strong> <span id="activityPeriod">in the past year</span></h3>
+            <p><span id="dashboardActiveDays">0 active days</span> · Questions marked solved and past submissions</p>
+          </div>
+          <span>Less <i class="activity-key" aria-hidden="true"></i><i class="activity-key" aria-hidden="true"></i><i class="activity-key" aria-hidden="true"></i> More</span>
+        </div>
+        <div class="dashboard-activity-scroll" tabindex="0" aria-label="Monthly practice activity">
+          <div id="dashboardActivityGrid" class="dashboard-activity-grid" role="img" aria-label="Practice activity over the past year"></div>
+        </div>
+      </div>
+      <div class="dashboard-panel dashboard-recent"><div class="dashboard-section-heading"><div><p class="eyebrow">RECENTLY SOLVED</p><h3>Last 10 coding questions solved</h3></div><a href="/pages/coding-questions.html">View coding questions →</a></div><p id="dashboardCodingStatus">Loading solved questions…</p><ol id="dashboardCodingList" class="dashboard-coding-list"></ol></div>
     </section>
 
     <section class="faq hidden" id="faq" aria-labelledby="faq-title">

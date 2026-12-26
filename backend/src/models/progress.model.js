@@ -6,6 +6,8 @@ const progressSchema = new mongoose.Schema(
     questionType: { type: String, enum: ['aptitude', 'coding'], required: true },
     questionId: { type: mongoose.Schema.Types.ObjectId, required: true },
     isCorrect: { type: Boolean, default: false },
+    selfMarkedSolved: { type: Boolean, default: false },
+    selfMarkedAt: { type: Date, default: null },
     attempts: { type: Number, default: 0 },
     lastAttemptAt: { type: Date, default: Date.now },
   },

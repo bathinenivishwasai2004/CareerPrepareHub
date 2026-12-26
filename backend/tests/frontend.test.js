@@ -104,3 +104,15 @@ test.each([
   expect(window.API_BASE_URL).toBe(expected);
   expect(initialize).toHaveBeenCalledWith(expect.objectContaining({ callback: onCredential, ux_mode: 'popup' }));
 });
+
+test.each([
+  ['domains', { domainKey: 'webDevelopment' }],
+  ['programming-languages', { langKey: 'typescript' }],
+])('%s labels English-only resources accurately', async (name, dataset) => {
+  const button = { dataset };
+  const select = { value: 'tamil', addEventListener: jest.fn() };
+  const document = { getElementById: () => select, querySelectorAll: () => [button] };
+  await vm.runInNewContext(script(name), { document, AUTH_API_BASE_URL: '/api', fetch: async () => ({ ok: false }) });
+  expect(button.textContent).toContain('English');
+  expect(button.href).toMatch(/^https:/);
+});

@@ -1,5 +1,6 @@
-import cors from 'cors';
 import dashboardRoutes from './routes/dashboard.routes.js';
+import mongoose from 'mongoose';
+import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import hpp from 'hpp';
@@ -98,7 +99,13 @@ app.get(['/pages/login.html', '/pages/signup.html'],
   helmet.referrerPolicy({ policy: 'strict-origin-when-cross-origin' }));
 app.use(express.static(frontendRoot));
 
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) throw new Error('Disconnected');
+    await mongoose.connection.db.admin().ping();
+  } catch {
+    return res.status(503).json({ success: false, message: 'Database unavailable' });
+  }
   res.status(200).json({
     success: true,
     message: 'CareerPrepHub API is running',

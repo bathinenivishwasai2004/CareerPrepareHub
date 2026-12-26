@@ -1,3 +1,5 @@
+import { pathToFileURL } from 'node:url';
+import { seedRoadmaps } from './seed-roadmaps.js';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -44,20 +46,21 @@ async function seedAptitude() {
         explanation: item.explanation || '',
         difficulty: normalizeDifficulty(item.difficulty),
         topic: item.topic || toTitleCase(topicKey),
-        isPremium: normalizeDifficulty(item.difficulty) === 'hard',
+        isPremium: item.isPremium || normalizeDifficulty(item.difficulty) === 'hard',
       });
     }
   }
 
-  await AptitudeQuestion.deleteMany({});
-  if (documents.length) await AptitudeQuestion.insertMany(documents);
+  if (documents.length) await AptitudeQuestion.bulkWrite(documents.map(doc => ({
+    updateOne: { filter: { topic: doc.topic, question: doc.question }, update: { $set: doc }, upsert: true },
+  })));
   return documents.length;
 }
 
-async function seedCoding() {
+export async function seedCoding() {
   const data = await loadJson('questions.json');
   const documents = (Array.isArray(data) ? data : []).map((item) => ({
-    sourceId: Number.isFinite(item.id) ? item.id : undefined,
+    sourceId: item.sourceId ?? item.id,
     company: item.company || 'General',
     topic: item.topic || 'General',
     category: item.category || item.topic || 'General',
@@ -69,17 +72,24 @@ async function seedCoding() {
     explanation: item.explanation || '',
     hints: Array.isArray(item.hints) ? item.hints : [],
     difficulty: normalizeDifficulty(item.difficulty),
-    testCases: [
+    execution: item.execution ?? undefined,
+    testCases: item.testCases?.length ? item.testCases : [
       {
         input: item.sampleInput || 'sample input',
         output: item.sampleOutput || 'sample output',
       },
     ],
-    isPremium: normalizeDifficulty(item.difficulty) === 'hard',
+    isPremium: item.isPremium || normalizeDifficulty(item.difficulty) === 'hard',
   }));
 
-  await CodingQuestion.deleteMany({});
-  if (documents.length) await CodingQuestion.insertMany(documents);
+  if (documents.some(q => !Number.isSafeInteger(q.sourceId))) throw new Error('Invalid source ID');
+  await CodingQuestion.bulkWrite(documents.map(doc => ({
+    updateOne: {
+      filter: { title: doc.title, $or: [{ sourceId: doc.sourceId }, { sourceId: null }] },
+      update: { $set: doc },
+      upsert: true,
+    },
+  })));
   return documents.length;
 }
 
@@ -114,6 +124,7 @@ async function run() {
     const aptitudeCount = await seedAptitude();
     const codingCount = await seedCoding();
     const contentCount = await seedContent();
+    await seedRoadmaps();
 
     logger.info(`Seed completed: ${aptitudeCount} aptitude + ${codingCount} coding + ${contentCount} content datasets inserted.`);
     process.exit(0);
@@ -123,4 +134,4 @@ async function run() {
   }
 }
 
-run();
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) run();

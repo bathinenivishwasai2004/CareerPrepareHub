@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const testCaseSchema = new mongoose.Schema({
   input: { type: String, required: true, trim: true },
-  output: { type: String, required: true, trim: true },
+  output: { type: String, default: '', trim: true },
   isHidden: { type: Boolean, default: false },
   comparison: {
     ignoreWhitespace: { type: Boolean, default: true },
@@ -136,6 +136,7 @@ const codingQuestionSchema = new mongoose.Schema({
     type: [String],
     default: [],
   },
+  isPremium: { type: Boolean, default: false },
   difficulty: {
     type: String,
     enum: ['easy', 'medium', 'hard'],

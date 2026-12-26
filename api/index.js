@@ -5,7 +5,8 @@ export default async function handler(req, res) {
   try {
     await connectDB();
   } catch (error) {
-    console.error('MongoDB serverless connection error:', error.message);
+    console.error('MongoDB serverless connection failed');
+    return res.status(503).json({ success: false, message: 'Database unavailable' });
   }
   return app(req, res);
 }

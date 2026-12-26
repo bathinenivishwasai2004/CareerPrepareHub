@@ -61,6 +61,107 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  const yearFilter = document.getElementById('activityYear');
+  const monthFilter = document.getElementById('activityMonth');
+  const monthNames = Array.from({ length: 12 }, (_, i) =>
+    new Date(Date.UTC(2000, i, 1)).toLocaleString('en', { month: 'long', timeZone: 'UTC' }));
+  let activityDays = [];
+
+  function setActivityHistory(days) {
+    activityDays = Array.isArray(days) ? days : [];
+    const currentYear = new Date().getUTCFullYear();
+    const earliest = activityDays.reduce((year, day) => Math.min(year, Number(day.date.slice(0, 4))), currentYear - 1);
+    const selected = yearFilter.value;
+    yearFilter.options.length = 1;
+    for (let year = currentYear; year >= earliest; year--) {
+      yearFilter.add(new Option(String(year), String(year)));
+    }
+    yearFilter.value = selected;
+    if (!yearFilter.value) monthFilter.value = '';
+    yearFilter.disabled = monthFilter.disabled = false;
+    renderActivity();
+  }
+
+  monthNames.forEach((name, index) => monthFilter.add(new Option(name, String(index + 1))));
+  yearFilter.addEventListener('change', () => {
+    if (!yearFilter.value) monthFilter.value = '';
+    renderActivity();
+  });
+  monthFilter.addEventListener('change', () => {
+    if (!yearFilter.value && monthFilter.value) {
+      const now = new Date();
+      yearFilter.value = String(now.getUTCFullYear() - (Number(monthFilter.value) > now.getUTCMonth() + 1 ? 1 : 0));
+    }
+    renderActivity();
+  });
+
+  function renderActivity() {
+    const counts = new Map(activityDays.map(day => [day.date, Number(day.count) || 0]));
+    const grid = document.getElementById('dashboardActivityGrid');
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const year = Number(yearFilter.value);
+    const currentYear = year === today.getUTCFullYear();
+    for (const option of monthFilter.options) {
+      option.disabled = currentYear && Number(option.value) > today.getUTCMonth() + 1;
+    }
+    if (monthFilter.selectedOptions[0]?.disabled) monthFilter.value = '';
+    const monthNumber = Number(monthFilter.value);
+    const date = year ? new Date(Date.UTC(year, monthNumber ? monthNumber - 1 : 0, 1)) : new Date(today);
+    if (!year) date.setUTCDate(date.getUTCDate() - 364);
+    const end = year ? Math.min(today.getTime(), Date.UTC(year, monthNumber || 12, 0)) : today.getTime();
+    const period = !year ? 'in the past year' : monthNumber ? `in ${monthNames[monthNumber - 1]} ${year}` : `in ${year}`;
+    document.getElementById('activityPeriod').textContent = period;
+    grid.classList.toggle('single-month', Boolean(monthNumber));
+    const months = [];
+    let total = 0;
+    let active = 0;
+    let calendar;
+    const describe = n => `${n} practice ${n === 1 ? 'activity' : 'activities'}`;
+    while (date <= end) {
+      if (!calendar || date.getUTCDate() === 1) {
+        const month = document.createElement('div');
+        month.className = 'dashboard-month';
+        const label = document.createElement('strong');
+        label.textContent = date.toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+        calendar = document.createElement('div');
+        calendar.className = 'dashboard-month-days';
+        month.append(label, calendar);
+        if (monthNumber) {
+          label.textContent = 'Daily activity · UTC';
+          for (const name of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) {
+            const weekday = document.createElement('span');
+            weekday.textContent = name;
+            calendar.append(weekday);
+          }
+        }
+        months.push(month);
+      }
+      const key = date.toISOString().slice(0, 10);
+      const count = counts.get(key) || 0;
+      total += count;
+      if (count) active += 1;
+      const cell = document.createElement('span');
+      cell.className = 'dashboard-activity-day';
+      if (monthNumber) {
+        cell.style.gridColumn = String(date.getUTCDay() + 1);
+        cell.textContent = date.getUTCDate();
+      } else {
+        cell.style.gridRow = String(date.getUTCDay() + 1);
+      }
+      cell.dataset.level = String(Math.min(3, count));
+      cell.title = `${key} UTC · ${describe(count)}`;
+      calendar.append(cell);
+      date.setUTCDate(date.getUTCDate() + 1);
+    }
+    grid.replaceChildren(...months);
+    grid.parentElement.scrollLeft = grid.parentElement.scrollWidth;
+    const activeDays = `${active} active day${active === 1 ? '' : 's'}`;
+    document.getElementById('dashboardSubmissionCount').textContent = describe(total);
+    document.getElementById('dashboardActiveDays').textContent = activeDays;
+    grid.setAttribute('aria-label', `${describe(total)} across ${activeDays} ${period}`);
+  }
+
   async function loadDashboard() {
     const token = localStorage.getItem('authToken');
     if (!token) return;
@@ -72,6 +173,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!data) throw new Error('Missing dashboard data');
       document.getElementById('aptitudeSolvedCount').textContent = data.aptitudeSolvedCount ?? 0;
       document.getElementById('codingSolvedCount').textContent = data.codingSolvedCount ?? 0;
+      document.getElementById('codingQuestionCount').textContent = data.codingQuestionCount ?? 0;
+      const completion = data.codingQuestionCount ? Math.min(100, Math.round((data.codingSolvedCount || 0) / data.codingQuestionCount * 100)) : 0;
+      document.getElementById('dashboardSolvedRing').style.setProperty('--completion', `${completion}%`);
+      document.getElementById('dashboardSolvedRing').setAttribute('aria-label', `${data.codingSolvedCount || 0} of ${data.codingQuestionCount || 0} coding questions solved`);
+      document.getElementById('easySolvedCount').textContent = data.codingSolvedByDifficulty?.easy ?? 0;
+      document.getElementById('mediumSolvedCount').textContent = data.codingSolvedByDifficulty?.medium ?? 0;
+      document.getElementById('hardSolvedCount').textContent = data.codingSolvedByDifficulty?.hard ?? 0;
+      document.getElementById('attemptedCodingCount').textContent = data.attemptedCodingCount ?? 0;
+      setActivityHistory(data.submissionActivity);
       const roadmap = data.currentRoadmap;
       document.getElementById('dashboardRoadmapStatus').textContent = roadmap ? roadmap.title + ' · ' + roadmap.percentage + '% complete' : 'No roadmap started yet.';
       if (roadmap?.slug) {
@@ -99,6 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {
       document.getElementById('dashboardRoadmapStatus').textContent = 'Could not load roadmap progress.';
       document.getElementById('dashboardCodingStatus').textContent = 'Could not load solved questions.';
+      document.getElementById('dashboardActiveDays').textContent = 'Could not load activity.';
     }
   }
 
@@ -112,6 +223,10 @@ document.addEventListener('DOMContentLoaded', () => {
     footerFaq.href = '#dashboard';
     footerFaq.textContent = 'Dashboard';
     loadDashboard();
+    window.addEventListener('pageshow', event => { if (event.persisted) loadDashboard(); });
+    window.addEventListener('storage', event => {
+      if (event.key === 'codingProgressChanged') loadDashboard();
+    });
   } else {
     document.getElementById('faq').classList.remove('hidden');
   }

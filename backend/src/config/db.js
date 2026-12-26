@@ -1,11 +1,6 @@
-import dns from 'node:dns';
 import mongoose from 'mongoose';
 import { env } from './env.js';
 import logger from '../logger/index.js';
-
-// Use reliable public DNS servers for SRV resolution (fixes Node.js
-// default resolver failing to look up MongoDB Atlas SRV records).
-dns.setServers(['8.8.8.8', '1.1.1.1', '8.8.4.4']);
 
 let cached = global.mongoose;
 
@@ -24,9 +19,14 @@ const connectDB = async () => {
     return cached.conn;
   }
 
+  if (cached.conn && mongoose.connection.readyState === 0) {
+    cached.conn = null;
+    cached.promise = null;
+  }
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
+      serverSelectionTimeoutMS: 10000,
     };
 
     cached.promise = mongoose.connect(mongoURI, opts).then((mongooseInstance) => {
@@ -34,6 +34,9 @@ const connectDB = async () => {
       return mongooseInstance;
     }).catch((err) => {
       cached.promise = null;
+      if (err.code === 'ENOTFOUND' && err.syscall === 'querySrv') {
+        throw new Error('MongoDB SRV record unavailable. Check the Atlas cluster status and MONGODB_URI hostname.');
+      }
       throw err;
     });
   }

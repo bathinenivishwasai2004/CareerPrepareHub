@@ -110,7 +110,7 @@ const mergeHiddenTestsIntoDatabase = async (generatedQuestions) => {
 
   for (const item of generatedQuestions) {
     const normalizedTitle = normalizeTitle(item.title || item.question);
-    const sourceId = Number.isFinite(item.id) ? item.id : undefined;
+    const sourceId = item.sourceId ?? item.id;
     const existing = (Number.isFinite(sourceId) ? existingBySourceId.get(sourceId) : null)
       || existingByTitle.get(normalizedTitle);
 
@@ -137,6 +137,7 @@ const mergeHiddenTestsIntoDatabase = async (generatedQuestions) => {
 
     const mergedTestCases = dedupeTestCases([
       ...(visibleCases.length ? visibleCases : fallbackVisibleCase),
+      ...(existing.testCases || []).filter(testCase => testCase.isHidden),
       ...hiddenCases,
     ]);
 

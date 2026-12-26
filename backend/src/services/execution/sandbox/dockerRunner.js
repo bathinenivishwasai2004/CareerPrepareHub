@@ -19,19 +19,19 @@ const trimOutput = (value = '', maxSize = 64 * 1024) => {
 export const runInDocker = ({ language, sourcePath, fileName, compileCommand = '', runCommand, timeoutMs = env.judgeTimeoutMs }) => new Promise((resolve) => {
   const image = imageByLanguage[language];
   if (!image) {
-    resolve({ code: 1, stdout: '', stderr: `No Docker image configured for language: ${language}`, durationMs: 0, timedOut: false, memoryMb: 0 });
+    resolve({ code: 1, stdout: '', stderr: `No Docker image configured for language: ${language}`, durationMs: null, timedOut: false, memoryMb: null });
     return;
   }
 
-  const startedAt = Date.now();
   const name = 'judge-' + randomUUID();
   // Keep compilation and container startup out of the solution's time budget.
   const timed = (command, ms) => `timeout -k 1s ${ms / 1000}s ${command}`;
   const compileMs = compileCommand ? env.judgeCompileTimeoutMs : 0;
+  const measuredRun = `(start_ns=$(date +%s%N); if [ -x /usr/bin/time ]; then /usr/bin/time -f '__CPH_MEMORY_KB__%M' ${timed(runCommand, timeoutMs)}; else ${timed(runCommand, timeoutMs)}; fi; exit_code=$?; end_ns=$(date +%s%N); echo "__CPH_RUNTIME_NS__$((end_ns-start_ns))" >&2; exit "$exit_code")`;
   const shellCommand = [
     'cp /source/* .',
     compileCommand && timed(compileCommand, compileMs),
-    timed(runCommand, timeoutMs),
+    measuredRun,
   ].filter(Boolean).join(' && ');
   const args = [
     'run', '--rm', '--name', name, '--pull', 'never',
@@ -69,8 +69,8 @@ export const runInDocker = ({ language, sourcePath, fileName, compileCommand = '
       ...payload,
       stdout: trimOutput(payload.stdout || ''),
       stderr: trimOutput(payload.stderr || ''),
-      durationMs: Date.now() - startedAt,
-      memoryMb: payload.memoryMb || 0,
+      durationMs: payload.durationMs ?? null,
+      memoryMb: payload.memoryMb ?? null,
     });
   };
 
@@ -98,8 +98,11 @@ export const runInDocker = ({ language, sourcePath, fileName, compileCommand = '
       return;
     }
 
-    const memoryMatch = stderr.match(/Maximum resident set size \(kbytes\):\s*(\d+)/i);
-    const memoryMb = memoryMatch ? Number.parseInt(memoryMatch[1], 10) / 1024 : 0;
-    finalize({ infrastructureError: code === 125, code: code ?? 1, stdout, stderr, timedOut: false, memoryMb });
+    const runtimeMatch = stderr.match(/__CPH_RUNTIME_NS__(\d+)/);
+    const memoryMatch = stderr.match(/__CPH_MEMORY_KB__(\d+)/);
+    const durationMs = runtimeMatch ? Math.round(Number(runtimeMatch[1]) / 1e6) : null;
+    const memoryMb = memoryMatch ? Math.round(Number(memoryMatch[1]) / 1024 * 100) / 100 : null;
+    stderr = stderr.replace(/^__CPH_(?:RUNTIME_NS__|MEMORY_KB__)\d+\r?\n?/gm, '');
+    finalize({ infrastructureError: code === 125, code: code ?? 1, stdout, stderr, timedOut: false, durationMs, memoryMb });
   });
 });

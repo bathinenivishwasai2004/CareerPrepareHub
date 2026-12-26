@@ -171,7 +171,7 @@ const buildRunCases = ({ submission, question }) => {
   if (submission.mode === 'run') {
     return [{
       input: submission.customInput || question?.sampleInput || '',
-      output: question?.sampleOutput || '',
+      output: submission.customInput && submission.customInput !== question?.sampleInput ? '' : (question?.sampleOutput || ''),
       comparison: { mode: 'ignore_whitespace' },
       isRunMode: true,
     }];
@@ -196,8 +196,8 @@ const createWorkspace = async () => fs.mkdtemp(path.join(os.tmpdir(), 'careerpre
 
 const finalizeSubmission = async (submission, payload) => {
   submission.status = payload.status;
-  submission.runtimeMs = payload.runtimeMs || 0;
-  submission.memoryMb = payload.memoryMb || 0;
+  submission.runtimeMs = payload.runtimeMs ?? null;
+  submission.memoryMb = payload.memoryMb ?? null;
   submission.stdout = payload.stdout || '';
   submission.stderr = payload.stderr || '';
   submission.compileError = payload.compileError || '';
@@ -209,12 +209,27 @@ const finalizeSubmission = async (submission, payload) => {
   if ('passedTests' in payload) submission.passedTests = payload.passedTests;
   
   submission.finishedAt = new Date();
-  await submission.save();
+  let persisted = submission;
+  if (submission._id) {
+    persisted = await Submission.findOneAndUpdate(
+      { _id: submission._id, status: 'RUNNING' },
+      { $set: {
+        status: submission.status, runtimeMs: submission.runtimeMs, memoryMb: submission.memoryMb,
+        stdout: submission.stdout, stderr: submission.stderr, compileError: submission.compileError,
+        runtimeError: submission.runtimeError, perTestResults: submission.perTestResults,
+        failedTestCase: submission.failedTestCase, totalTests: submission.totalTests,
+        passedTests: submission.passedTests, finishedAt: submission.finishedAt,
+      } }, { new: true }
+    );
+    if (!persisted) return Submission.findById(submission._id);
+  } else {
+    await submission.save();
+  }
 
   // ── Sync User Coding Progress Document ────────────────────────────
   if (payload.status !== 'System Error' && submission.userId && submission.problemId && submission.mode === 'submit') {
+    const isAccepted = payload.status === 'Accepted';
     try {
-      const isAccepted = payload.status === 'Accepted';
       const updateDoc = {
         $inc: { attempts: 1 },
         $set: { lastAttemptAt: new Date() },
@@ -235,11 +250,16 @@ const finalizeSubmission = async (submission, payload) => {
         { upsert: true, new: true }
       );
     } catch (err) {
-      logger.error({ message: 'Failed to update user coding progress', error: err.message });
+      if (err.code === 11000) {
+        await Progress.updateOne({ user: submission.userId, questionType: 'coding', questionId: submission.problemId },
+          { $inc: { attempts: 1 }, $set: isAccepted ? { isCorrect: true, lastAttemptAt: new Date() } : { lastAttemptAt: new Date() } });
+      } else {
+        logger.error({ message: 'Failed to update user coding progress', error: err.message });
+      }
     }
   }
 
-  return submission;
+  return persisted;
 };
 
 export const judgeSubmissionById = async (submissionId) => {
@@ -247,17 +267,29 @@ export const judgeSubmissionById = async (submissionId) => {
     return await executeSubmission(submissionId);
   } catch (error) {
     logger.error({ message: 'Judging failed', submissionId, error: error.message });
-    return Submission.findByIdAndUpdate(submissionId, {
+    const failed = await Submission.findOneAndUpdate({ _id: submissionId, status: { $in: ['QUEUED', 'RUNNING'] } }, {
       status: 'System Error', finishedAt: new Date(),
       runtimeError: 'Unable to judge this submission. Check your function signature and try again.',
     }, { new: true });
+    return failed || Submission.findById(submissionId);
   }
 };
 
+export const judgeRunPayload = async (payload) => {
+  const transient = { ...payload, mode: 'run', save: async () => {} };
+  return executeSubmissionRecord(transient);
+};
+
 const executeSubmission = async (submissionId) => {
-  const submission = await Submission.findById(submissionId);
+  const submission = await Submission.findOneAndUpdate({ _id: submissionId, status: 'QUEUED' },
+    { $set: { status: 'RUNNING', startedAt: new Date() } }, { new: true });
+  if (!submission) return Submission.findById(submissionId);
+  return executeSubmissionRecord(submission);
+};
+
+const executeSubmissionRecord = async (submission) => {
   if (!submission) {
-    throw new Error(`Submission not found: ${submissionId}`);
+    throw new Error('Submission not found');
   }
 
   if (process.env.VERCEL) {
@@ -298,7 +330,8 @@ const executeSubmission = async (submissionId) => {
   const testCases = buildRunCases({ submission, question });
   const perTestResults = [];
   let totalRuntimeMs = 0;
-  let peakMemoryMb = 0;
+  let runtimeSamples = 0;
+  let peakMemoryMb = null;
 
   for (let index = 0; index < testCases.length; index += 1) {
     const testCase = testCases[index];
@@ -327,8 +360,8 @@ const executeSubmission = async (submissionId) => {
         runCommand: wrapper.run,
       });
 
-      totalRuntimeMs += runResult.durationMs || 0;
-      peakMemoryMb = Math.max(peakMemoryMb, runResult.memoryMb || 0);
+      if (runResult.durationMs != null) { totalRuntimeMs += runResult.durationMs; runtimeSamples += 1; }
+      if (runResult.memoryMb != null) peakMemoryMb = Math.max(peakMemoryMb ?? 0, runResult.memoryMb);
 
       if (runResult.infrastructureError) {
         return finalizeSubmission(submission, { status: 'System Error', runtimeError: 'Judge container unavailable.' });
@@ -336,7 +369,8 @@ const executeSubmission = async (submissionId) => {
       if (runResult.code !== 0) {
         const status = runResult.timedOut
           ? 'Time Limit Exceeded'
-          : (String(runResult.stderr || '').includes('error:') ? 'Compilation Error' : 'Runtime Error');
+          : (runResult.code === 137 ? 'Memory Limit Exceeded'
+            : (String(runResult.stderr || '').includes('error:') ? 'Compilation Error' : 'Runtime Error'));
 
         // Hidden test cases must affect verdict but NEVER expose their data to the client
         const isHiddenCase = Boolean(testCase.isHidden);
@@ -344,8 +378,8 @@ const executeSubmission = async (submissionId) => {
         perTestResults.push({
           index: index + 1,
           status,
-          runtimeMs: runResult.durationMs || 0,
-          memoryMb: runResult.memoryMb || 0,
+          runtimeMs: runResult.durationMs ?? null,
+          memoryMb: runResult.memoryMb ?? null,
           stdout: isHiddenCase ? '' : runResult.stdout,
           stderr: isHiddenCase ? '' : runResult.stderr,
           input: isHiddenCase ? '[hidden]' : (testCase.input || ''),
@@ -353,12 +387,12 @@ const executeSubmission = async (submissionId) => {
 
         return finalizeSubmission(submission, {
           status,
-          runtimeMs: totalRuntimeMs,
+          runtimeMs: runtimeSamples ? totalRuntimeMs : null,
           memoryMb: peakMemoryMb,
           stdout: isHiddenCase ? '' : runResult.stdout,
           stderr: isHiddenCase ? '' : runResult.stderr,
           compileError: !isHiddenCase && status === 'Compilation Error' ? runResult.stderr : '',
-          runtimeError: !isHiddenCase && (status === 'Runtime Error' || status === 'Time Limit Exceeded') ? runResult.stderr : '',
+          runtimeError: !isHiddenCase && (status === 'Runtime Error' || status === 'Time Limit Exceeded' || status === 'Memory Limit Exceeded') ? runResult.stderr : '',
           perTestResults,
           failedTestCase: {
             index: index + 1,
@@ -386,8 +420,8 @@ const executeSubmission = async (submissionId) => {
           perTestResults.push({
             index: index + 1,
             status: 'Wrong Answer',
-            runtimeMs: runResult.durationMs || 0,
-            memoryMb: runResult.memoryMb || 0,
+            runtimeMs: runResult.durationMs ?? null,
+            memoryMb: runResult.memoryMb ?? null,
             stdout: isHiddenCase ? '' : runResult.stdout,
             stderr: isHiddenCase ? '' : runResult.stderr,
             input: isHiddenCase ? '[hidden]' : (testCase.input || ''),
@@ -395,7 +429,7 @@ const executeSubmission = async (submissionId) => {
 
           return finalizeSubmission(submission, {
             status: 'Wrong Answer',
-            runtimeMs: totalRuntimeMs,
+            runtimeMs: runtimeSamples ? totalRuntimeMs : null,
             memoryMb: peakMemoryMb,
             stdout: isHiddenCase ? '' : runResult.stdout,
             stderr: isHiddenCase ? '' : runResult.stderr,
@@ -417,8 +451,8 @@ const executeSubmission = async (submissionId) => {
       perTestResults.push({
         index: index + 1,
         status: 'Accepted',
-        runtimeMs: runResult.durationMs || 0,
-        memoryMb: runResult.memoryMb || 0,
+        runtimeMs: runResult.durationMs ?? null,
+        memoryMb: runResult.memoryMb ?? null,
         stdout: submission.mode === 'run' ? runResult.stdout : '',
         stderr: (submission.mode === 'run' || !isHiddenCase) ? runResult.stderr : '',
         input: submission.mode === 'run' ? testCase.input : (isHiddenCase ? '[hidden]' : testCase.input),
@@ -430,7 +464,7 @@ const executeSubmission = async (submissionId) => {
 
   return finalizeSubmission(submission, {
     status: 'Accepted',
-    runtimeMs: totalRuntimeMs,
+    runtimeMs: runtimeSamples ? totalRuntimeMs : null,
     memoryMb: peakMemoryMb,
     stdout: perTestResults[0]?.stdout || '',
     perTestResults,
@@ -439,7 +473,7 @@ const executeSubmission = async (submissionId) => {
   });
 };
 
-export const buildSubmissionPayload = async ({ userId = null, problemId = null, language, sourceCode, mode, customInput = '' }) => {
+export const buildSubmissionPayload = async ({ userId = null, problemId = null, language, sourceCode, mode, customInput = '', idempotencyKey, requestFingerprint, reservationId }) => {
   if (!Object.hasOwn(wrapperBuilders, language)) {
     throw new ApiError('Unsupported programming language', 400, 'INVALID_LANGUAGE');
   }
@@ -451,6 +485,9 @@ export const buildSubmissionPayload = async ({ userId = null, problemId = null, 
     mode,
     customInput,
     status: 'QUEUED',
+    idempotencyKey,
+    requestFingerprint,
+    reservationId,
   });
 
   logger.info({

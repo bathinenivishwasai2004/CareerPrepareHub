@@ -36,6 +36,8 @@ export const env = Object.freeze({
   redisUrl: process.env.REDIS_URL || 'redis://127.0.0.1:6379',
   judgeQueueName: process.env.JUDGE_QUEUE_NAME || 'submission-judge',
   judgeWorkerConcurrency: Number(process.env.JUDGE_WORKER_CONCURRENCY || 2),
+  judgeCompletedJobRetention: Number(process.env.JUDGE_COMPLETED_JOB_RETENTION || 1000),
+  judgeFailedJobRetention: Number(process.env.JUDGE_FAILED_JOB_RETENTION || 5000),
   judgeTimeoutMs: Number(process.env.JUDGE_TIMEOUT_MS || 5000),
   judgeCompileTimeoutMs: Number(process.env.JUDGE_COMPILE_TIMEOUT_MS || 20000),
   judgeMemoryMb: Number(process.env.JUDGE_MEMORY_MB || 256),

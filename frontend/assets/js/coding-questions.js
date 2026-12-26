@@ -14,6 +14,19 @@ const problemExplanation = document.getElementById('problemExplanation');
 const problemHints = document.getElementById('problemHints');
 const toggleHintsBtn = document.getElementById('toggleHintsBtn');
 const languageSelect = document.getElementById('languageSelect');
+const resetCodeBtn = document.getElementById('resetCodeBtn');
+const descriptionTab = document.getElementById('descriptionTab');
+const submissionsTab = document.getElementById('submissionsTab');
+const descriptionView = document.getElementById('descriptionView');
+const submissionsView = document.getElementById('submissionsView');
+const submissionHistoryStatus = document.getElementById('submissionHistoryStatus');
+const submissionHistoryList = document.getElementById('submissionHistoryList');
+const submissionHistoryMore = document.getElementById('submissionHistoryMore');
+const submissionDetail = document.getElementById('submissionDetail');
+const submissionDetailMeta = document.getElementById('submissionDetailMeta');
+const submissionDetailCode = document.getElementById('submissionDetailCode');
+const submissionDetailError = document.getElementById('submissionDetailError');
+const restoreSubmissionCode = document.getElementById('restoreSubmissionCode');
 const timerLauncherBtn = document.getElementById('timerLauncherBtn');
 const timerSetupModal = document.getElementById('timerSetupModal');
 const timerMinutesInput = document.getElementById('timerMinutesInput');
@@ -47,7 +60,7 @@ const customInputEditor = document.getElementById('customInputEditor');
 const API_BASE_URL = typeof AUTH_API_BASE_URL !== 'undefined' ? AUTH_API_BASE_URL : (window.API_BASE_URL || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port !== '5000' ? 'http://localhost:5000/api' : '/api'));
 const RUN_ENDPOINT = `${API_BASE_URL}/run`;
 const SUBMIT_ENDPOINT = `${API_BASE_URL}/submit`;
-const QUESTION_WORKSPACE_STORAGE_KEY = 'careerprephub-question-workspaces';
+const QUESTION_WORKSPACE_STORAGE_PREFIX = 'careerprephub:workspace:v2';
 const CURRENT_QUESTION_STORAGE_KEY = 'careerprephub-current-question-index';
 const CURRENT_QUESTION_ID_STORAGE_KEY = 'careerprephub-current-question-id';
 const CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY = 'careerprephub-current-question-source-id';
@@ -60,42 +73,52 @@ function buildMissingRouteMessage(routePath, actionLabel) {
   return `${actionLabel} API is not available on the backend. Expected route: ${routePath}. Please create the endpoint or update the frontend route mapping.`;
 }
 
-function loadQuestionWorkspaceState() {
+function workspaceOwner() {
   try {
-    return JSON.parse(localStorage.getItem(QUESTION_WORKSPACE_STORAGE_KEY) || '{}');
-  } catch (error) {
-    console.error('Failed to parse saved question workspace state:', error);
-    return {};
-  }
+    const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    const token = localStorage.getItem('authToken');
+    return token && (user?.id || user?._id) ? String(user.id || user._id) : 'guest';
+  } catch { return 'guest'; }
 }
 
-function persistQuestionWorkspaceState() {
-  try {
-    localStorage.setItem(QUESTION_WORKSPACE_STORAGE_KEY, JSON.stringify(questionWorkspaceState));
-  } catch (error) {
-    console.error('Failed to persist question workspace state:', error);
-  }
+function workspaceKey(questionId, language) {
+  return `${QUESTION_WORKSPACE_STORAGE_PREFIX}:${workspaceOwner()}:${questionId}:${language}`;
 }
 
-function getQuestionState(questionId) {
+function getQuestionState(questionId, language = getSelectedLanguage()) {
   if (!questionId) return null;
-  return questionWorkspaceState[questionId] || null;
+  try {
+    const raw = localStorage.getItem(workspaceKey(questionId, language));
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function getSavedLanguage(questionId) {
+  try {
+    return localStorage.getItem(workspaceKey(questionId, 'last-language')) || 'python';
+  } catch { return 'python'; }
 }
 
 function getDefaultTemplate(language) {
   return (languageConfig[language] || languageConfig.python).template;
 }
 
-function saveQuestionState(questionId, updates = {}) {
+function saveQuestionState(questionId, updates = {}, language = getSelectedLanguage()) {
   if (!questionId) return;
-
-  questionWorkspaceState[questionId] = {
-    ...(questionWorkspaceState[questionId] || {}),
-    ...updates,
-    updatedAt: Date.now(),
-  };
-
-  persistQuestionWorkspaceState();
+  try {
+    const previous = getQuestionState(questionId, language) || {};
+    const terminal = updates.terminal || previous.terminal;
+    localStorage.setItem(workspaceKey(questionId, language), JSON.stringify({
+      ...previous, ...updates,
+      ...(terminal && { terminal: { ...terminal, console: String(terminal.console || '').slice(0, 4096),
+        output: String(terminal.output || '').slice(0, 4096), result: String(terminal.result || '').slice(0, 4096) } }),
+      updatedAt: Date.now(),
+    }));
+    localStorage.setItem(workspaceKey(questionId, 'last-language'), language);
+  } catch (error) {
+    if (monacoLoaderState) monacoLoaderState.textContent = 'Draft could not be saved in this browser. Copy your code before leaving.';
+    console.warn('Draft storage unavailable:', error?.name || 'Unknown error');
+  }
 }
 
 function getCurrentQuestionId() {
@@ -119,15 +142,22 @@ function getCurrentTerminalSnapshot() {
 function saveCurrentQuestionWorkspace(extraUpdates = {}) {
   const questionId = getCurrentQuestionId();
   if (!questionId) return;
-
+  const language = extraUpdates.language || activeEditorLanguage;
   saveQuestionState(questionId, {
-    language: getSelectedLanguage(),
     code: getEditorCode(),
     customInput: getRunInputValue(),
     lastRunOutput: userOutput.textContent || '--',
     terminal: getCurrentTerminalSnapshot(),
     ...extraUpdates,
-  });
+  }, language);
+}
+
+function flushPendingEditorSave() {
+  if (editorSaveTimeout) {
+    clearTimeout(editorSaveTimeout);
+    editorSaveTimeout = null;
+  }
+  if (selectedQuestion && monacoEditor) saveCurrentQuestionWorkspace({ language: activeEditorLanguage });
 }
 
 function resetTerminalForQuestion(question) {
@@ -149,15 +179,17 @@ function restoreQuestionWorkspace(question) {
   if (!question) return;
 
   const sample = getSampleIO(question);
-  const savedState = getQuestionState(question._id);
-  const savedLanguage = savedState?.language && languageConfig[savedState.language]
-    ? savedState.language
+  const preferredLanguage = getSavedLanguage(question._id);
+  const savedLanguage = languageConfig[preferredLanguage]
+    ? preferredLanguage
     : 'python';
-  const savedCode = savedState?.code || getDefaultTemplate(savedLanguage);
+  const savedState = getQuestionState(question._id, savedLanguage);
+  const savedCode = savedState && Object.hasOwn(savedState, 'code') ? savedState.code : getDefaultTemplate(savedLanguage);
   const savedInput = savedState?.customInput || sample.input;
   const terminalState = savedState?.terminal || null;
 
   languageSelect.value = savedLanguage;
+  activeEditorLanguage = savedLanguage;
 
   if (!monacoEditor) {
     pendingWorkspaceRestore = { savedLanguage, savedCode };
@@ -190,12 +222,11 @@ function restoreQuestionWorkspace(question) {
   }
 
   saveQuestionState(question._id, {
-    language: savedLanguage,
     code: savedCode,
     customInput: savedInput,
     lastRunOutput: savedState?.lastRunOutput || '--',
     terminal: terminalState || getCurrentTerminalSnapshot(),
-  });
+  }, savedLanguage);
 }
 
 let allQuestions = [];
@@ -203,7 +234,13 @@ let activeRequestId = 0;
 let selectedQuestion = null;
 let currentQuestionIndex = -1;
 let monacoEditor = null;
-let questionWorkspaceState = loadQuestionWorkspaceState();
+let activeEditorLanguage = 'python';
+let activeProblemView = 'description';
+let historyRequestId = 0;
+let historyPage = 1;
+let historyProblemId = null;
+let selectedHistorySubmission = null;
+const pendingPolls = new Set();
 let isApplyingQuestionState = false;
 let editorSaveTimeout = null;
 let pendingWorkspaceRestore = null;
@@ -716,9 +753,12 @@ function setTerminalTab(tabName) {
 }
 
 function loadPersistedQuestionSelection() {
-  const rawIndex = localStorage.getItem(CURRENT_QUESTION_STORAGE_KEY);
-  const rawQuestionId = localStorage.getItem(CURRENT_QUESTION_ID_STORAGE_KEY);
-  const rawSourceId = localStorage.getItem(CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY);
+  let rawIndex, rawQuestionId, rawSourceId;
+  try {
+    rawIndex = localStorage.getItem(`${CURRENT_QUESTION_STORAGE_KEY}:${workspaceOwner()}`);
+    rawQuestionId = localStorage.getItem(`${CURRENT_QUESTION_ID_STORAGE_KEY}:${workspaceOwner()}`);
+    rawSourceId = localStorage.getItem(`${CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY}:${workspaceOwner()}`);
+  } catch { return { index: null, questionId: null, sourceId: null }; }
   const parsedIndex = Number.parseInt(rawIndex || '', 10);
   const parsedSourceId = Number.parseInt(rawSourceId || '', 10);
 
@@ -731,9 +771,9 @@ function loadPersistedQuestionSelection() {
 
 function clearPersistedQuestionSelection() {
   try {
-    localStorage.removeItem(CURRENT_QUESTION_STORAGE_KEY);
-    localStorage.removeItem(CURRENT_QUESTION_ID_STORAGE_KEY);
-    localStorage.removeItem(CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY);
+    localStorage.removeItem(`${CURRENT_QUESTION_STORAGE_KEY}:${workspaceOwner()}`);
+    localStorage.removeItem(`${CURRENT_QUESTION_ID_STORAGE_KEY}:${workspaceOwner()}`);
+    localStorage.removeItem(`${CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY}:${workspaceOwner()}`);
   } catch (error) {
     console.error('Failed to clear current question selection:', error);
   }
@@ -741,17 +781,17 @@ function clearPersistedQuestionSelection() {
 
 function persistCurrentQuestionSelection(index, question = selectedQuestion) {
   try {
-    localStorage.setItem(CURRENT_QUESTION_STORAGE_KEY, String(index));
+    localStorage.setItem(`${CURRENT_QUESTION_STORAGE_KEY}:${workspaceOwner()}`, String(index));
     if (question?._id) {
-      localStorage.setItem(CURRENT_QUESTION_ID_STORAGE_KEY, String(question._id));
+      localStorage.setItem(`${CURRENT_QUESTION_ID_STORAGE_KEY}:${workspaceOwner()}`, String(question._id));
     } else {
-      localStorage.removeItem(CURRENT_QUESTION_ID_STORAGE_KEY);
+      localStorage.removeItem(`${CURRENT_QUESTION_ID_STORAGE_KEY}:${workspaceOwner()}`);
     }
 
     if (question?.sourceId != null) {
-      localStorage.setItem(CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY, String(question.sourceId));
+      localStorage.setItem(`${CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY}:${workspaceOwner()}`, String(question.sourceId));
     } else {
-      localStorage.removeItem(CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY);
+      localStorage.removeItem(`${CURRENT_QUESTION_SOURCE_ID_STORAGE_KEY}:${workspaceOwner()}`);
     }
   } catch (error) {
     console.error('Failed to persist current question selection:', error);
@@ -865,7 +905,8 @@ function getSelectedLanguage() {
 }
 
 function getEditorCode() {
-  return monacoEditor ? monacoEditor.getValue() : languageConfig[getSelectedLanguage()].template;
+  return monacoEditor ? monacoEditor.getValue()
+    : (pendingWorkspaceRestore?.savedCode ?? getQuestionState(getCurrentQuestionId(), activeEditorLanguage)?.code ?? getDefaultTemplate(activeEditorLanguage));
 }
 
 function getRunInputValue() {
@@ -875,29 +916,33 @@ function getRunInputValue() {
 function setEditorValueForLanguage(language) {
   if (isEditorLockedByTimer) {
     if (languageSelect) {
-      languageSelect.value = getSelectedLanguage();
+      languageSelect.value = activeEditorLanguage;
     }
     return;
   }
 
   const config = languageConfig[language] || languageConfig.python;
+  flushPendingEditorSave();
+  activeEditorLanguage = language;
+  const saved = getQuestionState(getCurrentQuestionId(), language);
+  const nextCode = saved && Object.hasOwn(saved, 'code') ? saved.code : config.template;
   if (!monacoEditor) {
     pendingWorkspaceRestore = {
       ...(pendingWorkspaceRestore || {}),
       savedLanguage: language,
-      savedCode: getDefaultTemplate(language),
+      savedCode: nextCode,
     };
     return;
   }
 
   isApplyingQuestionState = true;
   monaco.editor.setModelLanguage(monacoEditor.getModel(), config.monaco);
-  monacoEditor.setValue(config.template);
+  monacoEditor.setValue(nextCode);
   isApplyingQuestionState = false;
 
   saveCurrentQuestionWorkspace({
     language,
-    code: config.template,
+    code: nextCode,
   });
 }
 
@@ -939,7 +984,7 @@ function initializeMonacoEditor() {
       editorSaveTimeout = window.setTimeout(() => {
         saveCurrentQuestionWorkspace({
           code: monacoEditor.getValue(),
-          language: getSelectedLanguage(),
+          language: activeEditorLanguage,
         });
       }, 250);
     });
@@ -989,7 +1034,7 @@ function renderProblemDetails(question) {
     : 'Unknown';
 
   if (selectedQuestion?._id && selectedQuestion._id !== question._id) {
-    saveCurrentQuestionWorkspace();
+    flushPendingEditorSave();
   }
 
   syncCurrentQuestionSelection(question, currentQuestionIndex);
@@ -1016,6 +1061,139 @@ function renderProblemDetails(question) {
 
   setTerminalTab('test-result');
   updateQuestionNavigation();
+  if (activeProblemView === 'submissions') loadSubmissionHistory();
+  resumePendingExecution(question._id);
+}
+
+function pendingExecutionKey(problemId) {
+  return `careerprephub:pending:v1:${workspaceOwner()}:${problemId}`;
+}
+
+function rememberPendingExecution(problemId, kind, id) {
+  try { sessionStorage.setItem(pendingExecutionKey(problemId), JSON.stringify({ kind, id })); } catch {}
+}
+
+function forgetPendingExecution(problemId) {
+  try { sessionStorage.removeItem(pendingExecutionKey(problemId)); } catch {}
+}
+
+async function resumePendingExecution(problemId) {
+  let pending;
+  try { pending = JSON.parse(sessionStorage.getItem(pendingExecutionKey(problemId)) || 'null'); } catch { return; }
+  if (!pending?.id || pendingPolls.has(pending.id)) return;
+  pendingPolls.add(pending.id);
+  setExecutionState({ status: 'Running...', result: 'Reconnecting to your previous execution.', tone: 'running' });
+  try {
+    const data = { data: pending.kind === 'run' ? { runId: pending.id } : { submissionId: pending.id } };
+    const result = await resolveVerdict({ status: 202 }, data);
+    forgetPendingExecution(problemId);
+    if (selectedQuestion?._id !== problemId) return;
+    setExecutionState({ status: result.status, runtime: result.runtimeMs == null ? '--' : `${result.runtimeMs} ms`,
+      memory: result.memoryMb == null ? '--' : `${result.memoryMb} MB`,
+      output: result.stdout || '--', result: `Final verdict: ${result.status}`,
+      console: result.compileError || result.runtimeError || result.stderr || 'Execution completed.',
+      tone: result.status === 'Accepted' ? 'success' : 'warning' });
+    saveCurrentQuestionWorkspace();
+    if (pending.kind === 'submit') loadSubmissionHistory();
+  } catch (error) {
+    if (/expired|not found/i.test(error.message)) forgetPendingExecution(problemId);
+    if (selectedQuestion?._id === problemId) setExecutionState({ status: 'Error', result: error.message, tone: 'error' });
+  } finally { pendingPolls.delete(pending.id); }
+}
+
+function setProblemView(view) {
+  activeProblemView = view;
+  const showHistory = view === 'submissions';
+  descriptionView.classList.toggle('hidden', showHistory);
+  submissionsView.classList.toggle('hidden', !showHistory);
+  descriptionTab.classList.toggle('active', !showHistory);
+  submissionsTab.classList.toggle('active', showHistory);
+  descriptionTab.setAttribute('aria-selected', String(!showHistory));
+  submissionsTab.setAttribute('aria-selected', String(showHistory));
+  if (showHistory) loadSubmissionHistory();
+}
+
+function verdictTone(status) {
+  if (status === 'Accepted') return 'accepted';
+  if (['Wrong Answer', 'Compilation Error', 'Runtime Error', 'Memory Limit Exceeded'].includes(status)) return 'rejected';
+  return 'warning';
+}
+
+async function loadSubmissionHistory(more = false) {
+  const problemId = selectedQuestion?._id;
+  if (!problemId) return;
+  if (!more || historyProblemId !== problemId) {
+    historyPage = 1;
+    historyProblemId = problemId;
+    submissionHistoryList.replaceChildren();
+    submissionDetail.classList.add('hidden');
+  }
+  const requestId = ++historyRequestId;
+  submissionHistoryStatus.textContent = 'Loading submissions…';
+  submissionHistoryMore.disabled = true;
+  try {
+    const response = await fetch(`${API_BASE_URL}/submissions/question/${encodeURIComponent(problemId)}?page=${historyPage}&limit=20`, {
+      headers: getAuthHeaders(), cache: 'no-store',
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.message || 'Could not load submissions');
+    if (requestId !== historyRequestId || selectedQuestion?._id !== problemId) return;
+    for (const submission of payload.data || []) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'submission-history-item';
+      const verdict = document.createElement('strong');
+      verdict.className = `submission-verdict ${verdictTone(submission.status)}`;
+      verdict.textContent = submission.status;
+      const details = document.createElement('small');
+      details.textContent = `${new Date(submission.createdAt).toLocaleString()} · ${submission.language} · ${submission.runtimeMs ?? '—'} ms · ${submission.memoryMb ?? '—'} MB`;
+      button.append(verdict, details);
+      button.addEventListener('click', () => loadSubmissionDetail(submission._id, problemId));
+      submissionHistoryList.append(button);
+    }
+    submissionHistoryStatus.textContent = submissionHistoryList.childElementCount ? '' : 'No submissions for this question yet.';
+    submissionHistoryMore.classList.toggle('hidden', !payload.meta?.pagination?.hasNext);
+    historyPage += 1;
+  } catch (error) {
+    if (requestId === historyRequestId) submissionHistoryStatus.textContent = error.message || 'Could not load submissions.';
+  } finally {
+    submissionHistoryMore.disabled = false;
+  }
+}
+
+async function loadSubmissionDetail(submissionId, problemId) {
+  submissionDetail.classList.remove('hidden');
+  submissionDetailCode.textContent = 'Loading submission…';
+  try {
+    const response = await fetch(`${API_BASE_URL}/submissions/${encodeURIComponent(submissionId)}`, { headers: getAuthHeaders() });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.message || 'Could not load submission');
+    if (selectedQuestion?._id !== problemId) return;
+    selectedHistorySubmission = payload.data;
+    const item = payload.data;
+    submissionDetailCode.textContent = item.sourceCode || '';
+    submissionDetailMeta.replaceChildren();
+    for (const [label, value] of Object.entries({
+      Verdict: item.status, Language: item.language,
+      Submitted: new Date(item.createdAt).toLocaleString(),
+      Runtime: item.runtimeMs == null ? 'Unavailable' : `${item.runtimeMs} ms`,
+      Memory: item.memoryMb == null ? 'Unavailable' : `${item.memoryMb} MB`,
+      Tests: `${item.passedTests ?? 0}/${item.totalTests ?? 0}`,
+    })) {
+      const group = document.createElement('div');
+      const term = document.createElement('dt');
+      const description = document.createElement('dd');
+      term.textContent = label;
+      description.textContent = value;
+      group.append(term, description);
+      submissionDetailMeta.append(group);
+    }
+    const message = item.compileError || item.runtimeError || item.stderr || '';
+    submissionDetailError.textContent = message;
+    submissionDetailError.classList.toggle('hidden', !message);
+  } catch (error) {
+    submissionDetailCode.textContent = error.message || 'Could not load submission.';
+  }
 }
 
 function updateQuestionNavigation() {
@@ -1068,12 +1246,15 @@ function buildQueryString() {
 async function resolveVerdict(response, body) {
   let result = body?.data;
   if (response.status === 202) {
-    if (!result?.submissionId) throw new Error('Missing submission ID');
-    const url = API_BASE_URL + '/submissions/' + encodeURIComponent(result.submissionId);
+    const resultId = result?.runId || result?.submissionId;
+    if (!resultId) throw new Error('Missing execution ID');
+    const url = API_BASE_URL + (result?.runId ? '/runs/' : '/submissions/') + encodeURIComponent(resultId);
     const deadline = Date.now() + 120000;
+    let intervalMs = 2000;
     do {
       if (Date.now() >= deadline) throw new Error('Still waiting for the judge. Please check the worker.');
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise(resolve => setTimeout(resolve, intervalMs));
+      intervalMs = Math.min(5000, Math.round(intervalMs * 1.25));
       const poll = await fetch(url, { headers: getAuthHeaders(), cache: 'no-store', signal: AbortSignal.timeout(10000) });
       const payload = await poll.json();
       if (!poll.ok) throw new Error(payload.message || 'Could not retrieve submission');
@@ -1194,6 +1375,11 @@ async function loadQuestionByIndex(index) {
 }
 
 async function executeRunRequest() {
+  if (runCodeBtn.disabled) return;
+  if (!monacoEditor) {
+    setExecutionState({ status: 'Editor Loading', result: 'Wait for the code editor to load, then try again.', tone: 'warning' });
+    return;
+  }
   if (!selectedQuestion) {
     setExecutionState({
       status: 'No Problem',
@@ -1206,23 +1392,26 @@ async function executeRunRequest() {
 
   const sample = getSampleIO(selectedQuestion);
 
+  const customInput = getRunInputValue();
+  const hasCustomInput = Boolean(customInput && customInput !== sample.input);
   const payload = {
     code: getEditorCode(),
     language: getSelectedLanguage(),
-    input: getRunInputValue() || sample.input,
+    input: customInput || sample.input,
     problemId: selectedQuestion._id || null,
   };
 
   setExecutionState({
     status: 'Running...',
     input: sample.input,
-    expected: sample.output,
+    expected: hasCustomInput ? 'Not available for custom input' : sample.output,
     output: 'Executing sample test cases...',
     result: 'Executing sample test cases only. Hidden tests are not used on Run.',
     console: `${payload.language.toUpperCase()} code dispatched to /run`,
     tone: 'running',
   });
   setTerminalTab('test-result');
+  runCodeBtn.disabled = true;
 
   try {
     const response = await fetch(`${API_BASE_URL}/run`, {
@@ -1254,11 +1443,13 @@ async function executeRunRequest() {
       throw new Error(data?.message || 'Run failed.');
     }
 
+    if (response.status === 202 && data?.data?.runId) rememberPendingExecution(payload.problemId, 'run', data.data.runId);
     const resultBlock = await resolveVerdict(response, data);
+    forgetPendingExecution(payload.problemId);
     if (selectedQuestion?._id !== payload.problemId) return;
     
     // Check if status is a failure status
-    const isError = ['Runtime Error', 'Compilation Error', 'Time Limit Exceeded', 'System Error'].includes(resultBlock.status);
+    const isError = ['Runtime Error', 'Compilation Error', 'Time Limit Exceeded', 'Memory Limit Exceeded', 'System Error'].includes(resultBlock.status);
 
     const firstTest = (resultBlock.perTestResults && resultBlock.perTestResults.length > 0) ? resultBlock.perTestResults[0] : {};
     const finalStdout = firstTest.stdout ?? resultBlock.stdout ?? '--';
@@ -1269,7 +1460,7 @@ async function executeRunRequest() {
       runtime: resultBlock.runtimeMs != null ? `${resultBlock.runtimeMs} ms` : '--',
       memory: resultBlock.memoryMb != null ? `${resultBlock.memoryMb} MB` : '--',
       input: firstTest.input || resultBlock.customInput || payload.input || sample.input,
-      expected: sample.output,
+      expected: hasCustomInput ? 'Not available for custom input' : sample.output,
       output: finalStdout,
       result: resultBlock.status === 'Accepted' ? 'Sample execution completed successfully.' : (resultBlock.status || 'Execution failed.'),
       console: finalStderr || finalStdout || 'Run completed without console errors.',
@@ -1296,10 +1487,17 @@ async function executeRunRequest() {
       terminal: getCurrentTerminalSnapshot(),
     });
     setTerminalTab('console');
+  } finally {
+    runCodeBtn.disabled = isEditorLockedByTimer;
   }
 }
 
 async function executeSubmitRequest() {
+  if (submitCodeBtn.disabled) return;
+  if (!monacoEditor) {
+    setExecutionState({ status: 'Editor Loading', result: 'Wait for the code editor to load, then try again.', tone: 'warning' });
+    return;
+  }
   if (!selectedQuestion) {
     setExecutionState({
       status: 'No Problem',
@@ -1326,12 +1524,15 @@ async function executeSubmitRequest() {
     tone: 'running',
   });
   setTerminalTab('test-result');
+  submitCodeBtn.disabled = true;
+  const idempotencyKey = window.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
   try {
     const response = await fetch(SUBMIT_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
         ...getAuthHeaders(),
       },
       body: JSON.stringify(payload),
@@ -1345,7 +1546,9 @@ async function executeSubmitRequest() {
       throw new Error(data?.message || 'Submission failed.');
     }
 
+    if (response.status === 202 && data?.data?.submissionId) rememberPendingExecution(payload.problemId, 'submit', data.data.submissionId);
     const resultBlock = await resolveVerdict(response, data);
+    forgetPendingExecution(payload.problemId);
     if (selectedQuestion?._id !== payload.problemId) return;
     const status = resultBlock.status;
     const isAccepted = status.toLowerCase() === 'accepted';
@@ -1370,8 +1573,8 @@ ${resultBlock.compileError || resultBlock.runtimeError || resultBlock.stderr || 
 
     setExecutionState({
       status,
-      runtime: resultBlock.runtimeMs ? `${resultBlock.runtimeMs} ms` : (resultBlock.runtime || '--'),
-      memory: resultBlock.memoryMb ? `${resultBlock.memoryMb} MB` : (resultBlock.memory || '--'),
+      runtime: resultBlock.runtimeMs != null ? `${resultBlock.runtimeMs} ms` : '--',
+      memory: resultBlock.memoryMb != null ? `${resultBlock.memoryMb} MB` : '--',
       input: inputStr,
       expected: expectedStr,
       output: outputStr,
@@ -1383,6 +1586,7 @@ ${resultBlock.compileError || resultBlock.runtimeError || resultBlock.stderr || 
     saveCurrentQuestionWorkspace({
       terminal: getCurrentTerminalSnapshot(),
     });
+    loadSubmissionHistory();
   } catch (error) {
     console.error(error);
     setExecutionState({
@@ -1399,6 +1603,8 @@ ${resultBlock.compileError || resultBlock.runtimeError || resultBlock.stderr || 
     });
     updateNextAfterSubmitVisibility(false);
     setTerminalTab('console');
+  } finally {
+    submitCodeBtn.disabled = false;
   }
 }
 
@@ -1452,6 +1658,33 @@ topicFilter.addEventListener('change', applyFilters);
 difficultyFilter.addEventListener('change', applyFilters);
 languageSelectorController = createLanguageSelectorController(languageSelect, setEditorValueForLanguage);
 languageSelectorController.bind();
+descriptionTab?.addEventListener('click', () => setProblemView('description'));
+submissionsTab?.addEventListener('click', () => setProblemView('submissions'));
+submissionHistoryMore?.addEventListener('click', () => loadSubmissionHistory(true));
+restoreSubmissionCode?.addEventListener('click', () => {
+  const item = selectedHistorySubmission;
+  if (!item || !selectedQuestion || String(item.problemId) !== String(selectedQuestion._id) || !monacoEditor || isEditorLockedByTimer) return;
+  if (monacoEditor.getValue() !== item.sourceCode && !window.confirm('Replace the code currently in your editor with this submitted version?')) return;
+  flushPendingEditorSave();
+  languageSelect.value = item.language;
+  activeEditorLanguage = item.language;
+  isApplyingQuestionState = true;
+  monaco.editor.setModelLanguage(monacoEditor.getModel(), (languageConfig[item.language] || languageConfig.python).monaco);
+  monacoEditor.setValue(item.sourceCode);
+  isApplyingQuestionState = false;
+  saveCurrentQuestionWorkspace({ code: item.sourceCode, language: item.language });
+  setProblemView('description');
+});
+resetCodeBtn?.addEventListener('click', () => {
+  if (!selectedQuestion || !monacoEditor || isEditorLockedByTimer) return;
+  const starter = getDefaultTemplate(activeEditorLanguage);
+  if (monacoEditor.getValue() !== starter && !window.confirm('Replace your current code with the starter template?')) return;
+  clearTimeout(editorSaveTimeout);
+  isApplyingQuestionState = true;
+  monacoEditor.setValue(starter);
+  isApplyingQuestionState = false;
+  saveCurrentQuestionWorkspace({ code: starter, language: activeEditorLanguage });
+});
 runCodeBtn.addEventListener('click', executeRunRequest);
 submitCodeBtn.addEventListener('click', executeSubmitRequest);
 nextAfterSubmitBtn?.addEventListener('click', () => loadQuestionByIndex(currentQuestionIndex + 1));
@@ -1469,6 +1702,11 @@ setExecutionState();
 initCodingQuestions();
 
 window.addEventListener('beforeunload', () => {
+  flushPendingEditorSave();
   persistEditorTimerState();
   clearTimerInterval();
+});
+window.addEventListener('pagehide', flushPendingEditorSave);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushPendingEditorSave();
 });

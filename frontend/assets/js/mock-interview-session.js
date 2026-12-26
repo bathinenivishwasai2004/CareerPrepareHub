@@ -203,6 +203,8 @@
     window.speechSynthesis?.cancel();
     try {
       const engine = new SpeechRecognition();
+        const previousAnswer = currentTranscript;
+        let heardSpeech = false;
       recognition = engine;
       engine.continuous = true;
       engine.interimResults = true;
@@ -210,6 +212,7 @@
       micStatusText.textContent = 'Waiting for microphone access…';
       updateControls();
       engine.onstart = () => {
+          if (engine !== recognition) return;
         listening = true;
         currentTranscript = '';
         transcript.textContent = '';
@@ -226,10 +229,12 @@
         currentTranscript = results.filter(r => r.isFinal)
           .map(r => r[0].transcript.trim()).join(' ').trim();
         transcript.textContent = results.map(r => r[0].transcript.trim()).join(' ');
+          heardSpeech ||= !!transcript.textContent.trim();
         transcriptBox.classList.toggle('hidden', !transcript.textContent);
         transcript.scrollTop = transcript.scrollHeight;
       };
       engine.onerror = event => {
+          if (engine !== recognition) return;
         const errors = {
           'not-allowed': 'Allow microphone access in your browser settings and retry.',
           'service-not-allowed': 'Speech recognition is blocked in this browser. Check your browser settings.',
@@ -240,14 +245,20 @@
         showVoiceError('Recording interrupted', errors[event.error] || 'Could not recognize your speech. Please retry.');
       };
       engine.onend = () => {
+          if (engine !== recognition) return;
         recognition = null;
         listening = false;
         clearInterval(recordTimerInterval);
         recordingTimer.classList.add('hidden');
+          const restored = !currentTranscript && !!previousAnswer;
+          if (restored) currentTranscript = previousAnswer;
         transcript.textContent = currentTranscript;
         transcriptBox.classList.toggle('hidden', !currentTranscript);
         micStatusText.textContent = currentTranscript.length > 5000 ? 'Answer exceeds 5,000 characters. Record a shorter answer.'
-          : currentTranscript ? 'Review your answer, then submit or record again.' : 'Tap the microphone to try again.';
+          : restored ? 'No new answer captured. Review your previous answer below or record again.'
+          : currentTranscript ? 'Review your answer, then submit or record again.'
+          : heardSpeech ? 'The browser did not finish transcribing. Record again and pause before stopping.'
+          : 'No speech captured. Check your microphone, then tap it and wait for Listening before speaking.';
         updateControls();
       };
       engine.start();
@@ -412,7 +423,9 @@
 
   // ── End interview ──
   endBtn.addEventListener('click', async () => {
-    if (!confirm('End the interview now? Your answers so far will be evaluated.')) return;
+    if (!confirm(currentTranscript
+      ? 'Your recording has not been submitted. End the interview and discard it? Only submitted answers will be evaluated.'
+      : 'End the interview now? Your answers so far will be evaluated.')) return;
     clearError();
     ending = true;
     updateControls();

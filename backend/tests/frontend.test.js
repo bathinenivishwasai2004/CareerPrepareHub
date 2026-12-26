@@ -72,9 +72,16 @@ test('voice interview requires final speech and retains it through a failed subm
   engine.speak('Partial', false);
   micRecordBtn.click();
   expect(submitVoiceAnswerBtn.disabled).toBe(true);
+  expect(controls.micStatusText.textContent).toMatch(/pause before stopping/);
   micRecordBtn.click();
   engine.speak('First attempt', true);
   micRecordBtn.click();
+  controls.reRecordBtn.click();
+  engine.onerror({ error: 'no-speech' });
+  engine.onend();
+  expect(voiceTranscript.textContent).toBe('First attempt');
+  expect(controls.micStatusText.textContent).toMatch(/previous answer/);
+  expect(submitVoiceAnswerBtn.disabled).toBe(false);
   controls.reRecordBtn.click();
   engine.onresult({ results: [
     { isFinal: true, 0: { transcript: 'Arrays store elements.' } },

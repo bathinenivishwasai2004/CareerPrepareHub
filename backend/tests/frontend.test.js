@@ -2,7 +2,8 @@ import { jest } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const script = name => readFileSync(new URL('../../frontend/assets/js/' + name + '.js', import.meta.url), 'utf8');
+const script = name => (name === 'mock-interview-session' ? script('interview-vocabulary') + '\n' : '') +
+  readFileSync(new URL('../../frontend/assets/js/' + name + '.js', import.meta.url), 'utf8');
 
 test('coding filters wait for the catalog and switch questions without downloading it again', async () => {
   const controls = {};

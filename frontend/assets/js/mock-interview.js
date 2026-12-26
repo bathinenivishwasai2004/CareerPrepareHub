@@ -407,7 +407,7 @@
         try {
           sessionStorage.setItem('interviewStart', JSON.stringify({
             owner, sessionId, expires: Date.now() + 30000, interviewType, selectedTopics,
-            difficulty, questionLimit, startedAt, question: firstQuestion.content,
+            difficulty, questionLimit, startedAt, question: firstQuestion.content, topic: firstQuestion.topic,
           }));
         } catch { /* The session page can load directly from the API. */ }
       }

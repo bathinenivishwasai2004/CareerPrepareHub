@@ -72,22 +72,16 @@
   let recordSeconds       = 0;
   let recordTimerInterval = null;
   let currentTranscript   = '';
-  let question = '';
+  let vocabulary = { hints: [], formats: [], choices: [] };
   let termButtons = [];
   let skipHints = false;
-
-  function javaContext() {
-    return /\b(?:java|jvm|jdk|jre|bytecode|spring boot)\b/i.test(question) ||
-      (session?.selectedTopics?.length === 1 && /^(java|spring boot)$/i.test(session.selectedTopics[0]));
-  }
 
   // Restrict vocabulary to the current question. Some browsers expose no phrase API.
   function addSpeechHints(engine) {
     const Phrase = window.SpeechRecognitionPhrase;
-    if (skipHints || !Phrase || !('phrases' in engine) || !javaContext()) return;
+    if (skipHints || !Phrase || !('phrases' in engine) || !vocabulary.hints.length) return;
     try {
-      engine.phrases = ['JVM', 'Java virtual machine', 'bytecode', 'JDK', 'JRE', 'javac', 'class file']
-        .map(term => new Phrase(term, 4));
+      engine.phrases = vocabulary.hints.map(term => new Phrase(term, 3));
     } catch { skipHints = true; }
   }
 
@@ -95,24 +89,21 @@
     termReview.hidden = true;
     termChoices.textContent = '';
     termButtons = [];
-    if (!javaContext()) return;
-
-    // Format spoken initials and split words. Never silently change a distinct
-    // word such as Bitcoin, which can itself be a valid technical answer.
-    const formatted = raw.replace(/\bj[.\s-]*v[.\s-]*m\b/gi, 'JVM')
-      .replace(/\bj[.\s-]*d[.\s-]*k\b/gi, 'JDK')
-      .replace(/\bj[.\s-]*r[.\s-]*e\b/gi, 'JRE')
-      .replace(/\bbyte[ -]*code\b/gi, 'bytecode');
+    const formatted = vocabulary.formats.reduce((text, [pattern, term]) => text.replace(pattern, term), raw);
     currentTranscript = formatted;
-    const choices = [
-      [/\b(?:j[.\s-]*b[.\s-]*m|jay (?:vee|bee) em)\b/gi, 'JVM'],
-      [/\b(?:bit ?coin|bite ?code|by ?code|bit code|byte coat)\b/gi, 'bytecode'],
-    ];
-    const edits = choices.flatMap(([pattern, replacement]) =>
+    const matches = vocabulary.choices.flatMap(([pattern, replacement]) =>
       Array.from(formatted.matchAll(pattern), match => ({
         start: match.index, original: match[0], replacement, applied: false,
       }))
-    ).sort((a, b) => a.start - b.start);
+    ).sort((a, b) => a.start - b.start || b.original.length - a.original.length);
+    // Overlapping phrases (e.g. "my sequel" and "sequel") need one button.
+    const edits = [];
+    let end = 0;
+    for (const match of matches) {
+      if (match.start < end || match.original === match.replacement) continue;
+      edits.push(match);
+      end = match.start + match.original.length;
+    }
     for (const edit of edits) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -186,9 +177,9 @@
   }
 
   // ── Render a message bubble ──
-  function appendMessage(role, content) {
+  function appendMessage(role, content, topic) {
     const isAI = role === 'interviewer';
-    if (isAI) question = content;
+    if (isAI && window.interviewVocabulary) vocabulary = window.interviewVocabulary(content, topic, session);
     const div = document.createElement('div');
     div.className = `msg ${isAI ? 'ai' : 'user'}`;
 
@@ -401,7 +392,7 @@
           !(data.expires > Date.now()) || !Array.isArray(data.selectedTopics) ||
           typeof data.question !== 'string' || !data.question.trim()) return null;
       return { ...data, currentQuestionNumber: 1, status: 'in_progress',
-        messages: [{ role: 'interviewer', content: data.question, questionNumber: 1 }] };
+        messages: [{ role: 'interviewer', content: data.question, topic: data.topic, questionNumber: 1 }] };
     } catch { return null; }
   }
 
@@ -440,7 +431,7 @@
       }
 
       // Render all existing messages
-      (session.messages || []).forEach(m => appendMessage(m.role, m.content));
+      (session.messages || []).forEach(m => appendMessage(m.role, m.content, m.topic));
 
       // Set timer start based on session start time
       if (session.startedAt) {
@@ -504,7 +495,7 @@
       if (result.isInterviewComplete) {
         showCompleted();
       } else if (result.nextQuestion) {
-        appendMessage('interviewer', result.nextQuestion.content);
+        appendMessage('interviewer', result.nextQuestion.content, result.nextQuestion.topic);
         updateSidebar(result.currentQuestionNumber, session.questionLimit);
         session.currentQuestionNumber = result.currentQuestionNumber;
       }

@@ -143,6 +143,64 @@ test('voice interview requires final speech and retains it through a failed subm
   expect(submitVoiceAnswerBtn.disabled).toBe(true);
 });
 
+test('Java voice interview suggests reversible corrections and sends only reviewed wording', async () => {
+  const html = readFileSync(new URL('../../frontend/pages/mock-interview-session.html', import.meta.url), 'utf8');
+  const element = () => ({
+    classList: { add() {}, remove() {}, toggle() {} }, style: {}, children: [],
+    setAttribute() {}, querySelector: () => null, appendChild(child) { this.children.push(child); },
+    addEventListener(event, callback) { this[event] = callback; },
+  });
+  const controls = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m => [m[1], element()]));
+  const document = { getElementById: id => controls[id], createElement: element };
+  let engine;
+  class SpeechRecognition {
+    phrases = [];
+    start() { engine = this; this.onstart(); }
+    stop() { this.onend(); }
+  }
+  const window = { location: new URL('http://localhost/?session=abc'), SpeechRecognition,
+    SpeechRecognitionPhrase: class { constructor(phrase) { this.phrase = phrase; } },
+    addEventListener() {}, scrollTo() {} };
+  const localStorage = { getItem: key => key === 'authToken' ? 'fixture' : '{}' };
+  const fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { currentQuestionNumber: 1, questionLimit: 5,
+      selectedTopics: ['Java', 'System Design'], messages: [{ role: 'interviewer', content: 'Explain the JVM.' }] } }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ data: {
+      currentQuestionNumber: 2, nextQuestion: { content: 'Explain Bitcoin.' },
+    } }) });
+  vm.runInNewContext(script('mock-interview-session'), { document, window, localStorage, fetch, URLSearchParams,
+    AUTH_API_BASE_URL: '/api', setInterval: jest.fn(), clearInterval: jest.fn() });
+  await new Promise(resolve => setImmediate(resolve));
+  const { micRecordBtn, voiceTranscript, termChoices, termReview, submitVoiceAnswerBtn } = controls;
+  const speak = text => {
+    micRecordBtn.click();
+    engine.onresult({ results: [{ isFinal: true, 0: { transcript: text } }] });
+    micRecordBtn.click();
+  };
+  speak('J V M runs byte code.');
+  expect(engine.phrases.map(p => p.phrase)).toContain('bytecode');
+  expect(voiceTranscript.textContent).toBe('JVM runs bytecode.');
+  expect(termReview.hidden).toBe(true);
+  speak('JBM runs Bitcoin.');
+  expect(voiceTranscript.textContent).toBe('JBM runs Bitcoin.');
+  expect(termReview.hidden).toBe(false);
+  const [jvm, bytecode] = termChoices.children;
+  bytecode.click();
+  jvm.click();
+  expect(voiceTranscript.textContent).toBe('JVM runs bytecode.');
+  bytecode.click();
+  expect(voiceTranscript.textContent).toBe('JVM runs Bitcoin.');
+  bytecode.click();
+  micRecordBtn.click();
+  engine.onend();
+  expect(voiceTranscript.textContent).toBe('JVM runs bytecode.');
+  await submitVoiceAnswerBtn.click();
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ answer: 'JVM runs bytecode.' });
+  speak('Bitcoin is a digital currency.');
+  expect(termReview.hidden).toBe(true);
+  expect(voiceTranscript.textContent).toBe('Bitcoin is a digital currency.');
+});
+
 test('interview history links to a read-only report and renders its transcript', async () => {
   const elements = {};
   const element = () => ({

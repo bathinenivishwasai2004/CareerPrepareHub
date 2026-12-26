@@ -51,6 +51,8 @@
   const recordingTimer      = document.getElementById('recordingTimer');
   const transcriptBox       = document.getElementById('transcriptBox');
   const transcript = document.getElementById('voiceTranscript');
+  const termReview = document.getElementById('termReview');
+  const termChoices = document.getElementById('termChoices');
   const submitVoiceAnswerBtn= document.getElementById('submitVoiceAnswerBtn');
   const reRecordBtn         = document.getElementById('reRecordBtn');
   const voiceErrorBanner    = document.getElementById('voiceErrorBanner');
@@ -70,6 +72,71 @@
   let recordSeconds       = 0;
   let recordTimerInterval = null;
   let currentTranscript   = '';
+  let question = '';
+  let termButtons = [];
+  let skipHints = false;
+
+  function javaContext() {
+    return /\b(?:java|jvm|jdk|jre|bytecode|spring boot)\b/i.test(question) ||
+      (session?.selectedTopics?.length === 1 && /^(java|spring boot)$/i.test(session.selectedTopics[0]));
+  }
+
+  // Restrict vocabulary to the current question. Some browsers expose no phrase API.
+  function addSpeechHints(engine) {
+    const Phrase = window.SpeechRecognitionPhrase;
+    if (skipHints || !Phrase || !('phrases' in engine) || !javaContext()) return;
+    try {
+      engine.phrases = ['JVM', 'Java virtual machine', 'bytecode', 'JDK', 'JRE', 'javac', 'class file']
+        .map(term => new Phrase(term, 4));
+    } catch { skipHints = true; }
+  }
+
+  function reviewTerms(raw) {
+    termReview.hidden = true;
+    termChoices.textContent = '';
+    termButtons = [];
+    if (!javaContext()) return;
+
+    // Format spoken initials and split words. Never silently change a distinct
+    // word such as Bitcoin, which can itself be a valid technical answer.
+    const formatted = raw.replace(/\bj[.\s-]*v[.\s-]*m\b/gi, 'JVM')
+      .replace(/\bj[.\s-]*d[.\s-]*k\b/gi, 'JDK')
+      .replace(/\bj[.\s-]*r[.\s-]*e\b/gi, 'JRE')
+      .replace(/\bbyte[ -]*code\b/gi, 'bytecode');
+    currentTranscript = formatted;
+    const choices = [
+      [/\b(?:j[.\s-]*b[.\s-]*m|jay (?:vee|bee) em)\b/gi, 'JVM'],
+      [/\b(?:bit ?coin|bite ?code|by ?code|bit code|byte coat)\b/gi, 'bytecode'],
+    ];
+    const edits = choices.flatMap(([pattern, replacement]) =>
+      Array.from(formatted.matchAll(pattern), match => ({
+        start: match.index, original: match[0], replacement, applied: false,
+      }))
+    ).sort((a, b) => a.start - b.start);
+    for (const edit of edits) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const label = edit.original + ' → ' + edit.replacement;
+      button.textContent = label;
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', () => {
+        if (submitting || ending || recognition) return;
+        edit.applied = !edit.applied;
+        button.setAttribute('aria-pressed', String(edit.applied));
+        button.textContent = (edit.applied ? '✓ ' : '') + label;
+        let revised = formatted;
+        for (const item of [...edits].reverse()) {
+          if (item.applied) revised = revised.slice(0, item.start) + item.replacement +
+            revised.slice(item.start + item.original.length);
+        }
+        transcript.textContent = currentTranscript = revised;
+        updateControls();
+      });
+      termChoices.appendChild(button);
+      termButtons.push(button);
+    }
+    termReview.hidden = !edits.length;
+  }
 
   function showError(msg) {
     errorBanner.textContent = msg;
@@ -121,6 +188,7 @@
   // ── Render a message bubble ──
   function appendMessage(role, content) {
     const isAI = role === 'interviewer';
+    if (isAI) question = content;
     const div = document.createElement('div');
     div.className = `msg ${isAI ? 'ai' : 'user'}`;
 
@@ -186,6 +254,7 @@
 
   function updateControls() {
     const busy = submitting || ending;
+    for (const button of termButtons) button.disabled = busy || !!recognition;
     micRecordBtn.disabled = busy || !SpeechRecognition || (!!recognition && !listening);
     micRecordBtn.classList.toggle('recording', listening);
     micRecordBtn.setAttribute('aria-label', listening ? 'Stop recording' : 'Start recording answer');
@@ -203,17 +272,19 @@
     window.speechSynthesis?.cancel();
     try {
       const engine = new SpeechRecognition();
-        const previousAnswer = currentTranscript;
-        let heardSpeech = false;
+      const previousAnswer = currentTranscript;
+      let heardSpeech = false;
       recognition = engine;
       engine.continuous = true;
       engine.interimResults = true;
       engine.lang = 'en-US';
+      addSpeechHints(engine);
       micStatusText.textContent = 'Waiting for microphone access…';
       updateControls();
       engine.onstart = () => {
-          if (engine !== recognition) return;
+        if (engine !== recognition) return;
         listening = true;
+        termReview.hidden = true;
         currentTranscript = '';
         transcript.textContent = '';
         transcriptBox.classList.add('hidden');
@@ -229,13 +300,15 @@
         currentTranscript = results.filter(r => r.isFinal)
           .map(r => r[0].transcript.trim()).join(' ').trim();
         transcript.textContent = results.map(r => r[0].transcript.trim()).join(' ');
-          heardSpeech ||= !!transcript.textContent.trim();
+        heardSpeech ||= !!transcript.textContent.trim();
         transcriptBox.classList.toggle('hidden', !transcript.textContent);
         transcript.scrollTop = transcript.scrollHeight;
       };
       engine.onerror = event => {
-          if (engine !== recognition) return;
+        if (engine !== recognition) return;
+        if (event.error === 'phrases-not-supported') skipHints = true;
         const errors = {
+          'phrases-not-supported': 'Tap retry to record without vocabulary hints.',
           'not-allowed': 'Allow microphone access in your browser settings and retry.',
           'service-not-allowed': 'Speech recognition is blocked in this browser. Check your browser settings.',
           'audio-capture': 'Connect a microphone and check your audio settings.',
@@ -245,13 +318,18 @@
         showVoiceError('Recording interrupted', errors[event.error] || 'Could not recognize your speech. Please retry.');
       };
       engine.onend = () => {
-          if (engine !== recognition) return;
+        if (engine !== recognition) return;
         recognition = null;
         listening = false;
         clearInterval(recordTimerInterval);
         recordingTimer.classList.add('hidden');
-          const restored = !currentTranscript && !!previousAnswer;
-          if (restored) currentTranscript = previousAnswer;
+        const restored = !currentTranscript && !!previousAnswer;
+        if (restored) {
+          currentTranscript = previousAnswer;
+          termReview.hidden = !termButtons.length;
+        } else {
+          reviewTerms(currentTranscript);
+        }
         transcript.textContent = currentTranscript;
         transcriptBox.classList.toggle('hidden', !currentTranscript);
         micStatusText.textContent = currentTranscript.length > 5000 ? 'Answer exceeds 5,000 characters. Record a shorter answer.'
@@ -414,6 +492,9 @@
       if (!res.ok) throw new Error(data.message || 'Failed to get next question');
 
       appendMessage('candidate', answer);
+      termButtons = [];
+      termChoices.textContent = '';
+      termReview.hidden = true;
       currentTranscript = '';
       transcript.textContent = '';
       transcriptBox.classList.add('hidden');

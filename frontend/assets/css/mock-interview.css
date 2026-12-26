@@ -631,6 +631,11 @@ body {
   overflow-wrap: anywhere;
   line-height: 1.5;
 }
+#termReview { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+#termReview p { margin: 4px 0 8px; font-size: 14px; }
+#termChoices { display: flex; flex-wrap: wrap; gap: 8px; }
+#termChoices button { min-height: 44px; background: white; color: black; border: 1px solid #059669; padding: 8px 12px; border-radius: 2px; }
+#termChoices button[aria-pressed="true"] { background: #ecfdf5; border-width: 2px; }
 .voice-area button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 600px) {
   .voice-area, .voice-transcript-box { padding: 12px; }

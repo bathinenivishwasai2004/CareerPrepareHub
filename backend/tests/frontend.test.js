@@ -4,6 +4,35 @@ import vm from 'node:vm';
 
 const script = name => readFileSync(new URL('../../frontend/assets/js/' + name + '.js', import.meta.url), 'utf8');
 
+test('coding filters wait for the catalog and switch questions without downloading it again', async () => {
+  const controls = {};
+  const element = () => ({
+    value: 'all', addEventListener(event, handler) { this[event] = handler; },
+    classList: { add: jest.fn() }, append: jest.fn(), replaceChildren: jest.fn(),
+  });
+  const document = {
+    addEventListener: (event, handler) => handler(), createElement: element,
+    getElementById: id => controls[id] ??= element(),
+  };
+  const items = ['easy', 'hard'].map(difficulty => ({ _id: difficulty, difficulty, title: difficulty + ' question' }));
+  const fetch = jest.fn(async url => ({ ok: true, json: async () => ({
+    data: url.includes('?') ? items : url.endsWith('/solved') ? { solved: false }
+      : { ...items.find(q => url.endsWith(q._id)), testCases: [{ input: 'n=1', output: '1' }] },
+  }) }));
+  vm.runInNewContext(script('coding-question-browser'), { document, location: { search: '' },
+    localStorage: { getItem: () => 'fixture' }, fetch, URLSearchParams });
+  expect(controls.difficultyFilter.disabled).toBe(true);
+  await new Promise(resolve => setImmediate(resolve));
+  expect(controls.difficultyFilter.disabled).toBe(false);
+  expect(controls.resultsMeta.textContent).toBe('2 questions');
+  controls.difficultyFilter.value = 'Hard';
+  await controls.difficultyFilter.change();
+  expect(controls.problemTitle.textContent).toBe('hard question');
+  expect(controls.resultsMeta.textContent).toBe('1 question matching your filters');
+  expect(controls.markSolvedBtn.disabled).toBe(false);
+  expect(fetch.mock.calls.filter(([url]) => url.includes('/coding?'))).toHaveLength(1);
+});
+
 test('voice interview requires final speech and retains it through a failed submit', async () => {
   const html = readFileSync(new URL('../../frontend/pages/mock-interview-session.html', import.meta.url), 'utf8');
   expect(html).not.toMatch(/<textarea|contenteditable|switchToTextBtn|answerInput/i);

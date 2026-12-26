@@ -174,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('aptitudeSolvedCount').textContent = data.aptitudeSolvedCount ?? 0;
       document.getElementById('codingSolvedCount').textContent = data.codingSolvedCount ?? 0;
       document.getElementById('codingQuestionCount').textContent = data.codingQuestionCount ?? 0;
-      const completion = data.codingQuestionCount ? Math.min(100, Math.round((data.codingSolvedCount || 0) / data.codingQuestionCount * 100)) : 0;
+      const completion = data.codingQuestionCount ? Math.min(100, (data.codingSolvedCount || 0) / data.codingQuestionCount * 100) : 0;
       document.getElementById('dashboardSolvedRing').style.setProperty('--completion', `${completion}%`);
       document.getElementById('dashboardSolvedRing').setAttribute('aria-label', `${data.codingSolvedCount || 0} of ${data.codingQuestionCount || 0} coding questions solved`);
       document.getElementById('easySolvedCount').textContent = data.codingSolvedByDifficulty?.easy ?? 0;

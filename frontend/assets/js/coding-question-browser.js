@@ -17,26 +17,19 @@ document.addEventListener('DOMContentLoaded', () => {
     currentQuestionId = null;
     $('markSolvedBtn').disabled = true;
     $('markSolvedBtn').textContent = 'Loading progress…';
+    $('problemTitle').textContent = questions[index].title;
+    $('problemDifficulty').textContent = questions[index].difficulty;
+    $('problemCompany').textContent = questions[index].company;
+    $('activeQuestionStatus').textContent = `Question ${index + 1} / ${questions.length}`;
+    for (const id of ['problemDescription', 'problemConstraints', 'problemSampleInput', 'problemSampleOutput', 'problemExplanation', 'questionTestCases']) $(id).textContent = 'Loading…';
+    $('problemHints').replaceChildren();
     $('markSolvedStatus').textContent = '';
     try {
       const { data: q } = await request(`${api}/coding/${encodeURIComponent(questions[index]._id)}`);
       if (requestId !== sequence) return;
       currentQuestionId = q._id;
-      try {
-        const progress = await request(`${api}/dashboard/coding/${encodeURIComponent(q._id)}/solved`);
-        if (requestId !== sequence) return;
-        markedSolved = progress.data.solved;
-        $('markSolvedBtn').textContent = markedSolved ? '✓ Marked as solved · Undo' : 'Mark as solved';
-        $('markSolvedBtn').disabled = false;
-      } catch (error) {
-        if (requestId !== sequence) return;
-        $('markSolvedBtn').textContent = 'Progress unavailable';
-        $('markSolvedStatus').textContent = error.message;
-      }
-      text('problemTitle', q.title); text('problemCompany', q.company); text('problemDifficulty', q.difficulty);
       text('problemDescription', q.description); text('problemConstraints', q.constraints);
       text('problemSampleInput', q.sampleInput); text('problemSampleOutput', q.sampleOutput); text('problemExplanation', q.explanation);
-      $('activeQuestionStatus').textContent = `Question ${index + 1} / ${questions.length}`;
       $('prevQuestionBtn').disabled = index === 0; $('nextQuestionBtn').disabled = index === questions.length - 1;
       $('problemHints').replaceChildren(...(q.hints || []).map(h => { const li = document.createElement('li'); li.textContent = h; return li; }));
       $('problemHints').classList.add('hidden'); $('toggleHintsBtn').textContent = 'Show Hints';
@@ -51,6 +44,17 @@ document.addEventListener('DOMContentLoaded', () => {
         section.append(title, inputLabel, input, outputLabel, output); return section;
       }));
       if (!cases.length) $('questionTestCases').textContent = 'No test cases are available for this question.';
+      try {
+        const progress = await request(`${api}/dashboard/coding/${encodeURIComponent(q._id)}/solved`);
+        if (requestId !== sequence) return;
+        markedSolved = progress.data.solved;
+        $('markSolvedBtn').textContent = markedSolved ? '✓ Marked as solved · Undo' : 'Mark as solved';
+        $('markSolvedBtn').disabled = false;
+      } catch (error) {
+        if (requestId !== sequence) return;
+        $('markSolvedBtn').textContent = 'Progress unavailable';
+        $('markSolvedStatus').textContent = error.message;
+      }
     } catch (error) { if (requestId === sequence) text('problemTitle', error.message); }
   }
   async function load() {
@@ -67,18 +71,20 @@ document.addEventListener('DOMContentLoaded', () => {
       String(question[key] || '').trim().toLowerCase() === value));
     $('resultsMeta').textContent = `${questions.length} question${questions.length === 1 ? '' : 's'}${filters.length ? ' matching your filters' : ''}`;
     if (!questions.length) {
-        $('markSolvedBtn').textContent = 'Mark as solved';
-        $('markSolvedStatus').textContent = '';
-        text('problemTitle', 'No questions found');
-        for (const id of ['problemCompany', 'problemDifficulty', 'activeQuestionStatus', 'problemDescription', 'problemConstraints', 'problemSampleInput', 'problemSampleOutput', 'problemExplanation', 'questionTestCases']) $(id).textContent = '';
-        $('problemHints').replaceChildren();
-        return;
-      }
+      $('markSolvedBtn').textContent = 'Mark as solved';
+      $('markSolvedStatus').textContent = '';
+      text('problemTitle', 'No questions found');
+      for (const id of ['problemCompany', 'problemDifficulty', 'activeQuestionStatus', 'problemDescription', 'problemConstraints', 'problemSampleInput', 'problemSampleOutput', 'problemExplanation', 'questionTestCases']) $(id).textContent = '';
+      $('problemHints').replaceChildren();
+      return;
+    }
     const linked = new URLSearchParams(location.search).get('questionId');
     const selected = questions.findIndex(q => q._id === linked);
     await showQuestion(selected < 0 ? 0 : selected);
   }
   async function init() {
+    const selectors = ['companyFilter', 'topicFilter', 'difficultyFilter'].map($);
+    selectors.forEach(control => { control.disabled = true; });
     try {
       let page = 1, pages = 1, all = [];
       do { const result = await request(`${api}/coding?page=${page}&limit=100`); all.push(...(result.data || [])); pages = result.meta?.pagination?.totalPages || 1; page++; } while (page <= pages);
@@ -86,6 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
         [...new Set(all.map(q => q[key]).filter(Boolean))].sort().forEach(value => { const option = document.createElement('option'); option.value = value; option.textContent = value; $(id).append(option); });
       }
       catalog = all;
+      selectors.forEach(control => { control.disabled = false; });
       await load();
     } catch (error) { $('resultsMeta').textContent = error.message; }
   }

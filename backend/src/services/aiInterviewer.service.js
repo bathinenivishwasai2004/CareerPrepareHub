@@ -302,14 +302,16 @@ export const generateInterviewReport = async ({
       evaluation: m.evaluation,
     }));
 
-  const questionList = messages
-    .filter((m) => m.role === 'interviewer')
-    .map((m, i) => `Q${i + 1} [${m.topic || 'General'}]: ${m.content}`)
-    .join('\n');
-
-  const answerList = messages
+  // Ending early leaves a follow-up in the transcript. Only grade submitted turns.
+  const questions = new Map(messages
+    .filter(m => m.role === 'interviewer')
+    .map(m => [m.questionNumber, m]));
+  const answeredTurns = messages
     .filter((m) => m.role === 'candidate')
-    .map((m, i) => `A${i + 1}: ${m.content}`)
+    .map(answer => {
+      const q = questions.get(answer.questionNumber);
+      return `Q${answer.questionNumber} [${q?.topic || 'General'}]: ${q?.content || ''}\nA${answer.questionNumber}: ${answer.content}`;
+    })
     .join('\n---\n');
 
   const isHR = interviewType === 'HR';
@@ -324,12 +326,9 @@ Interview Details:
 - Difficulty: ${difficulty}
 - Has Resume Context: ${hasResume}
 
-Questions asked and answers given:
-${questionList}
-
----
-
-${answerList}
+Evaluate only these submitted answers. Do not penalize ending early or topics that were not attempted.
+The transcript may contain speech recognition errors. Flag ambiguous wording without assuming intent.
+${answeredTurns}
 
 ${hasResume ? `\nCandidate Resume Context:\n${resumeContext}\n` : ''}
 

@@ -256,7 +256,7 @@
         transcriptBox.classList.toggle('hidden', !currentTranscript);
         micStatusText.textContent = currentTranscript.length > 5000 ? 'Answer exceeds 5,000 characters. Record a shorter answer.'
           : restored ? 'No new answer captured. Review your previous answer below or record again.'
-          : currentTranscript ? 'Review your answer, then submit or record again.'
+          : currentTranscript ? 'Check technical terms in your transcript. Re-record if needed before submitting.'
           : heardSpeech ? 'The browser did not finish transcribing. Record again and pause before stopping.'
           : 'No speech captured. Check your microphone, then tap it and wait for Listening before speaking.';
         updateControls();

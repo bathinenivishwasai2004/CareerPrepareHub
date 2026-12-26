@@ -230,6 +230,8 @@ suite('isolated API and worker', () => {
     expect(generate.mock.calls[0][0]).toContain(firstQuestion.content);
     await post(url + '/end').expect(200);
     expect(generate.mock.calls[1][0]).toContain(firstQuestion.content);
+    expect(generate.mock.calls[1][0]).toContain('The JVM runs Java bytecode.');
+    expect(generate.mock.calls[1][0]).not.toContain('How does Java manage memory?');
     const { generateNextQuestion } = await import('../src/services/aiInterviewer.service.js');
     const personalized = await generateNextQuestion({ ...options, currentQuestionNumber: 0, questionLimit: 5,
       previousQuestions: [], conversationHistory: [], resumeContext: 'Built a Java project for managing library loans and reservations.' });

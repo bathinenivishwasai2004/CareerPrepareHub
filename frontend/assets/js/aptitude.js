@@ -283,6 +283,12 @@ document.addEventListener('DOMContentLoaded', () => {
           body: JSON.stringify({ questionId: question._id, answer: selectedAnswer }),
         });
         if (!response.ok) throw new Error('Could not save your answer');
+        const { data } = await response.json();
+        if (data?.isCorrect) {
+          // Notify dashboards open in other tabs after the server confirms the solve.
+          try { localStorage.setItem('aptitudeProgressChanged', String(Date.now())); }
+          catch { /* Storage quotas should not turn a saved answer into an error. */ }
+        }
       } catch (_error) {
         setSubmitFeedback((selectedAnswer === question.answer ? 'Correct.' : 'Incorrect.') + ' Progress was not saved. Check your connection or sign in again.', 'info');
         els.submitAnswerBtn.disabled = false;

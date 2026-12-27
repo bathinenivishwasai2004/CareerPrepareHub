@@ -24,7 +24,8 @@ export const recordAptitudeAttempt = asyncHandler(async (req, res) => {
     { upsert: true, runValidators: true }
   );
   if (isCorrect) {
-    await AptitudeAttempt.updateOne({ userId: req.user.id, questionId },
+    // Only the first transition from incorrect to solved changes the activity date.
+    await AptitudeAttempt.updateOne({ userId: req.user.id, questionId, isCorrect: false },
       { $set: { isCorrect: true, answeredAt: new Date() } });
   }
   return sendSuccess(res, { data: { isCorrect } });
@@ -52,8 +53,14 @@ export const getDashboard = asyncHandler(async (req, res) => {
   const userId = new mongoose.Types.ObjectId(req.user.id);
   // Return daily totals only so the history filters can switch periods locally.
   const activityEnd = new Date();
-  const [aptitudeSolvedCount, acceptedCoding, attemptedCoding, recentSubmissions, progress, codingQuestionCount, submissionActivity, markedCoding] = await Promise.all([
-    AptitudeAttempt.countDocuments({ userId, isCorrect: true }),
+  const [aptitudeActivity, acceptedCoding, attemptedCoding, recentSubmissions, progress, codingQuestionCount, submissionActivity, markedCoding] = await Promise.all([
+    AptitudeAttempt.aggregate([
+      { $match: { userId, isCorrect: true } },
+      { $group: {
+        _id: { $dateToString: { format: '%Y-%m-%d', date: { $ifNull: ['$answeredAt', '$createdAt'] }, timezone: 'UTC' } },
+        count: { $sum: 1 },
+      } },
+    ]),
     Submission.aggregate([
       { $match: { userId, mode: 'submit', status: 'Accepted', problemId: { $ne: null } } },
       { $sort: { finishedAt: -1, createdAt: -1 } },
@@ -75,6 +82,11 @@ export const getDashboard = asyncHandler(async (req, res) => {
     Progress.find({ user: userId, questionType: 'coding', selfMarkedSolved: true }).select('questionId selfMarkedAt').lean(),
   ]);
   const activity = new Map(submissionActivity.map(day => [day._id, day.count]));
+  let aptitudeSolvedCount = 0;
+  for (const { _id: day, count } of aptitudeActivity) {
+    aptitudeSolvedCount += count;
+    if (day) activity.set(day, (activity.get(day) || 0) + count);
+  }
   const solvedMap = new Map(acceptedCoding.map(item => [String(item._id), item]));
   for (const item of markedCoding) {
     const markedAt = new Date(item.selfMarkedAt);

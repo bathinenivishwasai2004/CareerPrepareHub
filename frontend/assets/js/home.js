@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDashboard();
     window.addEventListener('pageshow', event => { if (event.persisted) loadDashboard(); });
     window.addEventListener('storage', event => {
-      if (event.key === 'codingProgressChanged') loadDashboard();
+      if (event.key === 'codingProgressChanged' || event.key === 'aptitudeProgressChanged') loadDashboard();
     });
   } else {
     document.getElementById('faq').classList.remove('hidden');

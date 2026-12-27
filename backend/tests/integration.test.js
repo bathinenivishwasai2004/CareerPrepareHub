@@ -136,13 +136,23 @@ suite('isolated API and worker', () => {
     }
     const endpoint = '/api/dashboard/aptitude-attempts';
     await api.post(endpoint).send({ questionId: q.id, answer: '4' }).expect(401);
-    for (const answer of ['8', '4', '4', '8']) {
+    const { default: Attempt } = await import('../src/models/aptitudeAttempt.model.js');
+    const originalDate = new Date('2024-02-29T23:59:00Z');
+    for (const [index, answer] of ['8', '4', '4', '8'].entries()) {
       const { body } = await api.post(endpoint).set('Authorization', auth)
         .send({ questionId: q.id, answer }).expect(200);
       expect(body.data.isCorrect).toBe(answer === '4');
+      if (index === 0) {
+        const before = await api.get('/api/dashboard').set('Authorization', auth).expect(200);
+        expect(before.body.data.submissionActivity).toEqual([]);
+      }
+      if (index === 1) {
+        await Attempt.updateOne({ questionId: q._id, isCorrect: true }, { $set: { answeredAt: originalDate } });
+      }
     }
     const dashboard = await api.get('/api/dashboard').set('Authorization', auth).expect(200);
     expect(dashboard.body.data.aptitudeSolvedCount).toBe(1);
+    expect(dashboard.body.data.submissionActivity).toEqual([{ date: '2024-02-29', count: 1 }]);
   });
 
   test('free practice exposes hard cases, tracks one solve and supports undo without the judge', async () => {

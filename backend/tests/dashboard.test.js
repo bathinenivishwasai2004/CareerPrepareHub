@@ -45,7 +45,9 @@ test('dashboard counts distinct accepted coding questions and returns only the l
   const solved = Array.from({ length: 12 }, (_, i) => ({
     _id: new mongoose.Types.ObjectId(), solvedAt: new Date(Date.UTC(2026, 0, 12 - i)),
   }));
-  jest.spyOn(AptitudeAttempt, 'countDocuments').mockResolvedValue(4);
+  jest.spyOn(AptitudeAttempt, 'aggregate').mockResolvedValue([
+    { _id: '2020-02-29', count: 1 }, { _id: today, count: 3 },
+  ]);
   jest.spyOn(Submission, 'aggregate').mockResolvedValueOnce(solved).mockResolvedValueOnce([
     { _id: today, count: 2 },
   ]);
@@ -67,7 +69,7 @@ test('dashboard counts distinct accepted coding questions and returns only the l
   await getDashboard({ user: { id: String(userId) } }, res, error => { throw error; });
   const data = res.json.mock.calls[0][0].data;
   expect(data).toMatchObject({ aptitudeSolvedCount: 4, codingSolvedCount: 12, codingQuestionCount: 100,
-    submissionActivity: [{ date: '2020-02-29', count: 1 }, { date: today, count: 3 }],
+    submissionActivity: [{ date: '2020-02-29', count: 2 }, { date: today, count: 6 }],
     currentRoadmap: { title: 'FDE', slug: 'fde', percentage: 25 } });
   expect(data.recentCodingQuestions).toHaveLength(10);
   expect(Submission.aggregate.mock.calls[1][0][0].$match).toEqual({

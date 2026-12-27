@@ -82,6 +82,7 @@
     if (skipHints || !Phrase || !('phrases' in engine) || !vocabulary.hints.length) return;
     try {
       engine.phrases = vocabulary.hints.map(term => new Phrase(term, 3));
+      return true;
     } catch { skipHints = true; }
   }
 
@@ -269,11 +270,14 @@
       engine.continuous = true;
       engine.interimResults = true;
       engine.lang = 'en-US';
-      addSpeechHints(engine);
+      const hinted = addSpeechHints(engine);
+      let retryWithoutHints = false;
+      let started = false;
       micStatusText.textContent = 'Waiting for microphone access…';
       updateControls();
       engine.onstart = () => {
         if (engine !== recognition) return;
+        started = true;
         listening = true;
         termReview.hidden = true;
         currentTranscript = '';
@@ -297,7 +301,11 @@
       };
       engine.onerror = event => {
         if (engine !== recognition) return;
+        // Chrome may expose the phrase API but reject it at start. Wait for
+        // onend before retrying once, never after speech or permission errors.
+        retryWithoutHints = event.error === 'phrases-not-supported' && hinted && !started && !heardSpeech;
         if (event.error === 'phrases-not-supported') skipHints = true;
+        if (retryWithoutHints) return;
         const errors = {
           'phrases-not-supported': 'Tap retry to record without vocabulary hints.',
           'not-allowed': 'Allow microphone access in your browser settings and retry.',
@@ -314,6 +322,7 @@
         listening = false;
         clearInterval(recordTimerInterval);
         recordingTimer.classList.add('hidden');
+        if (retryWithoutHints && !document.hidden) return startRecording();
         const restored = !currentTranscript && !!previousAnswer;
         if (restored) {
           currentTranscript = previousAnswer;

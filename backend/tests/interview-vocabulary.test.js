@@ -33,7 +33,7 @@ test('simulations cover every selectable interview topic', () => {
 });
 
 // No audio, credentials or remote submissions. Exercise the actual page handlers.
-async function simulate(withHints) {
+async function simulate(withHints, rejectHints = false) {
   const element = () => ({
     classList: { add() {}, remove() {}, toggle() {} }, style: {}, children: [],
     set textContent(value) { this.value = value; this.children = []; },
@@ -46,7 +46,15 @@ async function simulate(withHints) {
   let engine;
   class SpeechRecognition {
     constructor() { if (withHints) this.phrases = []; }
-    start() { engine = this; this.onstart(); }
+    start() {
+      engine = this;
+      if (rejectHints && this.phrases.length) {
+        this.onerror({ error: 'phrases-not-supported' });
+        this.onend();
+        return;
+      }
+      this.onstart();
+    }
     stop() { this.onend(); }
   }
   const window = { location: new URL('https://example.test/?session=simulation'), SpeechRecognition,
@@ -66,7 +74,8 @@ async function simulate(withHints) {
   await new Promise(resolve => setImmediate(resolve));
   for (const [topic, raw, expected, hint] of samples) {
     nodes.micRecordBtn.click();
-    if (withHints) expect(engine.phrases.map(p => p.term)).toContain(hint);
+    if (rejectHints) expect(engine.phrases).toHaveLength(0);
+    else if (withHints) expect(engine.phrases.map(p => p.term)).toContain(hint);
     engine.onresult({ results: [{ isFinal: true, 0: { transcript: raw } }] });
     nodes.micRecordBtn.click();
     expect(nodes.voiceTranscript.textContent).toBe(raw);
@@ -82,7 +91,8 @@ async function simulate(withHints) {
   }
 }
 
-test.each([true, false])('simulated interview through submission with phrase hints %s', simulate);
+test.each([true, false])('simulated interview through submission with phrase hints %s', hints => simulate(hints));
+test('interview retries unsupported hints automatically and retains corrections', () => simulate(true, true));
 
 test('custom topics, résumé and HR sessions use scoped hints without copying private questions', () => {
   const window = {};

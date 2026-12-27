@@ -120,6 +120,31 @@ suite('isolated API and worker', () => {
     await api.get('/api/user/profile').set('Authorization', 'Bearer ' + google.body.data.token).expect(200);
   }, 15000);
 
+  test('guests can practice legacy premium questions and signed-in solves count once', async () => {
+    const { default: AptitudeQuestion } = await import('../src/models/aptitudeQuestion.model.js');
+    const { default: sign } = await import('../src/utils/generateToken.js');
+    const auth = 'Bearer ' + sign({ _id: new mongoose.Types.ObjectId() });
+    const q = await AptitudeQuestion.create({
+      question: 'What is 50% of 8?', topic: 'Percentages', difficulty: 'hard',
+      isPremium: true, options: ['4', '8'], answer: '4', explanation: 'Half of 8 is 4.',
+    });
+    for (const path of ['', '/hard', '?topic=percentages&difficulty=hard', '/' + q.id]) {
+      const { body } = await api.get('/api/aptitude' + path).expect(200);
+      const question = Array.isArray(body.data) ? body.data.find(item => item._id === q.id) : body.data;
+      expect(question).toMatchObject({ _id: q.id, answer: '4', explanation: q.explanation });
+      expect(question).not.toHaveProperty('isPremium');
+    }
+    const endpoint = '/api/dashboard/aptitude-attempts';
+    await api.post(endpoint).send({ questionId: q.id, answer: '4' }).expect(401);
+    for (const answer of ['8', '4', '4', '8']) {
+      const { body } = await api.post(endpoint).set('Authorization', auth)
+        .send({ questionId: q.id, answer }).expect(200);
+      expect(body.data.isCorrect).toBe(answer === '4');
+    }
+    const dashboard = await api.get('/api/dashboard').set('Authorization', auth).expect(200);
+    expect(dashboard.body.data.aptitudeSolvedCount).toBe(1);
+  });
+
   test('free practice exposes hard cases, tracks one solve and supports undo without the judge', async () => {
     const { default: sign } = await import('../src/utils/generateToken.js');
     const owner = new mongoose.Types.ObjectId();

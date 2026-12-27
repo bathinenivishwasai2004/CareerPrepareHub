@@ -37,8 +37,8 @@ export const getAptitudeList = async (query = {}) => {
   if (difficulty) filters.difficulty = normalize(difficulty);
 
   const [items, total] = await Promise.all([
-    AptitudeQuestion.find(filters)
-      .sort({ createdAt: -1 })
+    AptitudeQuestion.find(filters).select('-isPremium')
+      .sort({ createdAt: -1, _id: 1 })
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -49,25 +49,9 @@ export const getAptitudeList = async (query = {}) => {
 };
 
 export const getAptitudeById = async ({ id }) => {
-  const question = await AptitudeQuestion.findById(id).lean();
+  const question = await AptitudeQuestion.findById(id).select('-isPremium').lean();
   if (!question) throw new ApiError('Aptitude question not found', 404, 'APTITUDE_NOT_FOUND');
   return question;
-};
-
-export const getHardAptitudeForPaidUsers = async (query = {}) => {
-  const { page, limit, skip } = getPagination(query);
-  const filters = { difficulty: 'hard' };
-
-  const [items, total] = await Promise.all([
-    AptitudeQuestion.find(filters)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-    AptitudeQuestion.countDocuments(filters),
-  ]);
-
-  return { items, total, page, limit };
 };
 
 export const getCodingList = async (query = {}) => {

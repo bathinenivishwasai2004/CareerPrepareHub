@@ -1,132 +1,61 @@
 # CareerPrepHub
 
-This project now uses a **full-stack setup**:
+The Express API serves the static HTML, CSS and JavaScript in `frontend/`. MongoDB stores accounts, practice questions, submissions, progress, roadmaps and interview sessions.
 
-- Frontend: static HTML/CSS/JS in `frontend/`
-- Backend: Node.js + Express + MongoDB in `backend/`
+## Local setup
 
-## Backend structure
+Use Node.js 22, npm and MongoDB. In PowerShell, start at the repository root.
 
-```text
-backend/
-  src/
-    config/
-      constants.js
-      db.js
-    controllers/
-      auth.controller.js
-      question.controller.js
-    middleware/
-      asyncHandler.middleware.js
-      auth.middleware.js
-      error.middleware.js
-      premium.middleware.js
-    models/
-      aptitudeQuestion.model.js
-      codingQuestion.model.js
-      otp.model.js
-      progress.model.js
-      user.model.js
-    routes/
-      auth.routes.js
-      question.routes.js
-    services/
-      auth.service.js
-      question.service.js
-      user.service.js
-      payment.service.js
-    utils/
-      generateToken.js
-      otpGenerator.js
-      apiResponse.js
-    app.js
-  scripts/
-    seed.js
-  server.js
-  .env.example
-  package.json
+```powershell
+Set-Location backend
+npm ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## API endpoints
+Set `MONGODB_URI` to a development database and set a private, randomly generated `JWT_SECRET`. Run the following from `backend/`.
 
-### Health
-- `GET /api/health`
-
-### Auth
-- `POST /api/auth/signup`
-- `POST /api/auth/login`
-- `POST /api/auth/google`
-- `POST /api/auth/forgot-password`
-- `POST /api/auth/send-otp`
-- `POST /api/auth/verify-otp`
-- `POST /api/auth/reset-password`
-
-### Questions
-- `GET /api/aptitude`
-  - Supports query params: `topic`, `difficulty`
-- `GET /api/aptitude/:topic`
-  - Supports query param: `difficulty`
-- `GET /api/coding`
-  - Supports query params: `topic`, `difficulty`
-- `GET /api/questions/:id`
-  - Accepts Mongo `_id` or legacy numeric ID for coding questions
-
-> Hard-question protection (bonus): hard questions require JWT user with `role=paid/admin` or `isPremium=true`.
-
-> Architecture flow: `Route -> Controller -> Service -> Model`
-
-## Environment setup
-
-1. Copy env file:
-
-```bash
-cd backend
-copy .env.example .env
-```
-
-2. Update `backend/.env` values:
-- `MONGODB_URI`
-- `JWT_SECRET`
-- `GOOGLE_CLIENT_ID`
-- `CORS_ORIGINS`
-
-## Google OAuth setup
-
-1. Create OAuth credentials in Google Cloud Console.
-2. Use a **Web application** client.
-3. Add your local frontend origin, for example:
-   - `http://localhost:5500`
-4. Copy the generated client ID into:
-   - `backend/.env` as `GOOGLE_CLIENT_ID`
-   - the `<meta name="google-signin-client_id">` tag in:
-     - `frontend/pages/login.html`
-     - `frontend/pages/signup.html`
-
-> Important: Google tokens are verified on the backend before a JWT is issued. In production, serve both frontend and backend over HTTPS.
-
-## Run backend
-
-```bash
-cd backend
-npm install
+```powershell
 npm run seed
 npm run dev
 ```
 
-Server runs at: `http://localhost:5000`
+Open [CareerPrepHub](http://localhost:5000/pages/home.html). The optional separate frontend server runs with `npm ci` and `npm run dev` in `frontend/` on port 5500. Local frontend requests use port 5000.
 
-## Run frontend
+Seeding updates matching records and inserts missing aptitude questions, coding questions, resource collections and roadmaps. The coding seed copies source IDs, metadata and hidden tests. Back up a populated database before seeding because matching content is overwritten. Legacy scripts that renumber or remove question IDs are for older datasets and should stay out of normal setup.
 
-Use any static server for `frontend/` (for example VS Code Live Server), then open:
+## Practice and progress
 
-- `frontend/pages/home.html`
+All aptitude questions, answers and explanations are free. Guests can practice every difficulty. Sign in to save answers to the dashboard. Each correct question counts once, even after retries.
 
-## Authentication behavior
+Coding practice shows questions, test inputs and expected outputs. Sign in to mark questions solved or undo a mark. The public practice page does not execute code. See [coding progress](docs/code-submission.md) for the data flow and maintenance tools.
 
-- Local users sign up with email/password and passwords are hashed with bcrypt.
-- Google users authenticate with Google Identity Services and do **not** store a password.
-- Email is the unique account identifier, preventing duplicate accounts.
-- If a Google-only account tries password login, the backend blocks it and asks the user to continue with Google.
-- Successful local or Google login returns a JWT and user profile which the frontend stores in `localStorage`.
+The frontend deployment proxies /api requests to Render through frontend/vercel.json. Check that destination when deploying a separate frontend.
 
-Frontend data now comes from backend APIs (not JSON files for aptitude/coding datasets).
+## Accounts and interviews
+
+- For Gmail API delivery configure EMAIL_USER, GOOGLE_CLIENT_ID, GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN for the sender. Alternatively configure BREVO_API_KEY and a verified EMAIL_FROM. Keep credentials outside Git.
+- Set `GOOGLE_CLIENT_ID` and the matching Google client ID meta tags in the login and signup pages. Register the browser origins in the Google OAuth client. Set `CORS_ORIGINS` for separately hosted clients.
+- Voice interviews require microphone permission and browser speech recognition. Leave GEMINI_API_KEY empty to avoid paid generation requests.
+
+## API overview
+
+| Endpoint | Behavior |
+| --- | --- |
+| GET /api/health | Pings MongoDB and returns 503 if unavailable |
+| POST /api/auth/{send-otp,verify-otp,signup,login,google,forgot-password,reset-password} | Authentication and recovery |
+| GET /api/aptitude, /api/coding | Paginated questions with topic and difficulty filters |
+| GET /api/aptitude/:id, /api/coding/:id | Single question by MongoDB ID |
+| GET /api/aptitude/hard | Public hard questions |
+| POST /api/dashboard/aptitude-attempts | Check and save a signed-in answer |
+| GET or PUT /api/dashboard/coding/:questionId/solved | Read or change a personal mark |
+| GET /api/dashboard | Personal progress and activity |
+| GET /api/content/:key | Learning resources |
+| GET /api/roadmaps, /api/roadmaps/my-progress | Published paths and personal progress |
+| GET /api/user/profile, GET or PUT /api/user/resume | Account profile and resume |
+| GET or POST /api/interviews | History or a new interview |
+| POST /api/interviews/:sessionId/messages, /end | Answer or finish an interview |
+| GET /api/interviews/:sessionId/report | Completed report |
+
+## Tests
+
+Run `npm test` from `backend/`. For the full local suite set `TEST_MONGOD` to the absolute path to the mongod executable and `TEST_COMPILERS=1` with python, javac, java and g++ on PATH. Integration tests start a disposable loopback MongoDB instance. They simulate mail, Google identity, Gemini, Redis and Docker. Compiler tests execute only fixed source fixtures. A deployment smoke test still needs real infrastructure and provider credentials.

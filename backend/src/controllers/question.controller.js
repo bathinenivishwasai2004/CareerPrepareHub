@@ -14,7 +14,7 @@ export const getAptitudeQuestions = asyncHandler(async (req, res) => {
 });
 
 export const getAptitudeQuestionById = asyncHandler(async (req, res) => {
-  const data = await questionService.getAptitudeById({ id: req.params.id, user: req.user });
+  const data = await questionService.getAptitudeById({ id: req.params.id });
   return sendSuccess(res, {
     message: 'Aptitude question fetched successfully',
     data,
@@ -22,7 +22,7 @@ export const getAptitudeQuestionById = asyncHandler(async (req, res) => {
 });
 
 export const getHardAptitudeQuestions = asyncHandler(async (req, res) => {
-  const { items, total, page, limit } = await questionService.getHardAptitudeForPaidUsers(req.query);
+  const { items, total, page, limit } = await questionService.getAptitudeList({ ...req.query, difficulty: 'hard' });
   return sendPaginated(res, {
     message: 'Hard aptitude questions fetched successfully',
     data: items,

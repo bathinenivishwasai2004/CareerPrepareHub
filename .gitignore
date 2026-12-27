@@ -6,3 +6,6 @@ backend/backend-run.err.log
 backend/backend-run.log
 frontend/frontend-run.err.log
 frontend/frontend-run.log
+
+# Separate local design reference repository
+/unslop/

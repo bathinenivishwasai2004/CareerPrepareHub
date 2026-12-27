@@ -1,0 +1,1852 @@
+[
+  {
+    "title": "Forward Deployed Engineer",
+    "slug": "fde",
+    "career": "Forward Deployed Engineer",
+    "difficulty": "Intermediate",
+    "estimatedDuration": "4–6 months",
+    "description": "Deliver software with customers, from discovery and data integration through deployment and adoption.",
+    "tags": [
+      "Forward Deployed Engineer",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Customer discovery",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Stakeholder interviews",
+            "description": "Write an interview guide and separate user needs from proposed solutions.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Write an interview guide and separate user needs from proposed solutions."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Workflow mapping",
+            "description": "Map the current workflow, bottlenecks and measurable acceptance criteria.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Map the current workflow, bottlenecks and measurable acceptance criteria."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Technical scoping",
+            "description": "Produce a scoped delivery plan with integration risks and a demo milestone.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Produce a scoped delivery plan with integration risks and a demo milestone."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Integrations and delivery",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Data contracts",
+            "description": "Define field mappings, validation rules and ownership for a sample customer dataset.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Define field mappings, validation rules and ownership for a sample customer dataset."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "API integration",
+            "description": "Build a paginated connector with retries, timeouts and duplicate handling.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Build a paginated connector with retries, timeouts and duplicate handling."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Solution prototype",
+            "description": "Create a small full-stack workflow using synthetic customer data and document its assumptions.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Create a small full-stack workflow using synthetic customer data and document its assumptions."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Production and adoption",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Deployment readiness",
+            "description": "Prepare configuration, access control, observability and a rollback checklist.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Prepare configuration, access control, observability and a rollback checklist."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "User acceptance",
+            "description": "Run acceptance tests with representative scenarios and record unresolved feedback.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Run acceptance tests with representative scenarios and record unresolved feedback."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Customer handoff",
+            "description": "Deliver a working demo, operational runbook and adoption metrics for the prototype.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Deliver a working demo, operational runbook and adoption metrics for the prototype."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Frontend Developer",
+    "slug": "frontend-developer",
+    "career": "Frontend Developer",
+    "difficulty": "Beginner",
+    "estimatedDuration": "4–6 months",
+    "description": "Build accessible, responsive web interfaces and test their behavior across devices.",
+    "tags": [
+      "Frontend Developer",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Web foundations",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Semantic HTML",
+            "description": "Build a document with landmarks, labelled forms and useful heading structure.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Build a document with landmarks, labelled forms and useful heading structure."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Responsive CSS",
+            "description": "Create a layout that works at 320px and desktop widths without horizontal scrolling.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Create a layout that works at 320px and desktop widths without horizontal scrolling."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "JavaScript interactions",
+            "description": "Implement keyboard-friendly navigation and form validation with DOM events.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Implement keyboard-friendly navigation and form validation with DOM events."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Application development",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Component design",
+            "description": "Split a feature into reusable components with explicit inputs and states.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Split a feature into reusable components with explicit inputs and states."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Data and state",
+            "description": "Build loading, error, empty and success states for an API-backed interface.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Build loading, error, empty and success states for an API-backed interface."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Accessibility review",
+            "description": "Test focus order, keyboard actions, contrast and screen-reader names.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Test focus order, keyboard actions, contrast and screen-reader names."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Quality and portfolio",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Browser testing",
+            "description": "Write interaction tests for navigation, form submission and error recovery.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Write interaction tests for navigation, form submission and error recovery."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Performance",
+            "description": "Measure layout shifts and asset sizes, then reduce an observed bottleneck.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Measure layout shifts and asset sizes, then reduce an observed bottleneck."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Portfolio release",
+            "description": "Ship a responsive application and explain its design decisions and trade-offs.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Ship a responsive application and explain its design decisions and trade-offs."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Backend Developer",
+    "slug": "backend-developer",
+    "career": "Backend Developer",
+    "difficulty": "Intermediate",
+    "estimatedDuration": "4–6 months",
+    "description": "Design APIs, data storage and reliable server-side workflows.",
+    "tags": [
+      "Backend Developer",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Service foundations",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "HTTP and routing",
+            "description": "Implement resource routes with consistent request validation and error responses.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Implement resource routes with consistent request validation and error responses."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.postgresql.org/docs/current/tutorial.html",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Database modelling",
+            "description": "Design relational tables with constraints and indexes for a booking workflow.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Design relational tables with constraints and indexes for a booking workflow."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.postgresql.org/docs/current/tutorial.html",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Authentication and permissions",
+            "description": "Use established libraries for login and enforce ownership checks on resources.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Use established libraries for login and enforce ownership checks on resources."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.postgresql.org/docs/current/tutorial.html",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Reliable workflows",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Transactions",
+            "description": "Make a multi-step write atomic and test failure recovery.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Make a multi-step write atomic and test failure recovery."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.postgresql.org/docs/current/tutorial.html",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Background jobs",
+            "description": "Build a queued job with idempotency and bounded retries.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Build a queued job with idempotency and bounded retries."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.postgresql.org/docs/current/tutorial.html",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Caching",
+            "description": "Add a cache with an explicit expiration and invalidation strategy.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Add a cache with an explicit expiration and invalidation strategy."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.postgresql.org/docs/current/tutorial.html",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Operations",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "API testing",
+            "description": "Test invalid input, authorization boundaries and concurrent updates.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Test invalid input, authorization boundaries and concurrent updates."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.postgresql.org/docs/current/tutorial.html",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Observability",
+            "description": "Add structured logs, latency measurements and actionable health checks.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Add structured logs, latency measurements and actionable health checks."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.postgresql.org/docs/current/tutorial.html",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Service capstone",
+            "description": "Deploy a documented API with migrations, integration tests and a rollback plan.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Deploy a documented API with migrations, integration tests and a rollback plan."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.postgresql.org/docs/current/tutorial.html",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Data Engineer",
+    "slug": "data-engineer",
+    "career": "Data Engineer",
+    "difficulty": "Intermediate",
+    "estimatedDuration": "5–7 months",
+    "description": "Build reproducible data pipelines with quality checks and clear ownership.",
+    "tags": [
+      "Data Engineer",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Data foundations",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "SQL transformations",
+            "description": "Join and aggregate a sample dataset and explain the grain of each result.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Join and aggregate a sample dataset and explain the grain of each result."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://airflow.apache.org/docs/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Python ingestion",
+            "description": "Load structured files with schema checks and useful failure messages.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Load structured files with schema checks and useful failure messages."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://airflow.apache.org/docs/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Data modelling",
+            "description": "Design facts and dimensions for a small analytics use case.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Design facts and dimensions for a small analytics use case."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://airflow.apache.org/docs/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Pipeline development",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Incremental loads",
+            "description": "Track watermarks and handle duplicates and late-arriving records.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Track watermarks and handle duplicates and late-arriving records."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://airflow.apache.org/docs/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Orchestration",
+            "description": "Define a dependency graph with retries and repeatable backfills.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Define a dependency graph with retries and repeatable backfills."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://airflow.apache.org/docs/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Quality checks",
+            "description": "Validate freshness, uniqueness and referential integrity before publishing data.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Validate freshness, uniqueness and referential integrity before publishing data."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://airflow.apache.org/docs/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Production data",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Partitioning",
+            "description": "Compare query cost and runtime for different partition choices.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Compare query cost and runtime for different partition choices."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://airflow.apache.org/docs/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Lineage and documentation",
+            "description": "Document dataset owners, upstream dependencies and retention assumptions.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Document dataset owners, upstream dependencies and retention assumptions."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://airflow.apache.org/docs/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Pipeline capstone",
+            "description": "Deliver an ingestion-to-report pipeline with synthetic data, tests and recovery instructions.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Deliver an ingestion-to-report pipeline with synthetic data, tests and recovery instructions."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://airflow.apache.org/docs/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Cloud Engineer",
+    "slug": "cloud-engineer",
+    "career": "Cloud Engineer",
+    "difficulty": "Intermediate",
+    "estimatedDuration": "4–6 months",
+    "description": "Design and operate cloud infrastructure with access controls, cost awareness and recovery plans.",
+    "tags": [
+      "Cloud Engineer",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Infrastructure basics",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Linux operations",
+            "description": "Inspect services, processes, permissions and logs in a local Linux environment.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Inspect services, processes, permissions and logs in a local Linux environment."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://docs.docker.com/get-started/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Networking",
+            "description": "Explain subnets, routes, DNS and load balancing using a small network diagram.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Explain subnets, routes, DNS and load balancing using a small network diagram."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://docs.docker.com/get-started/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Identity and access",
+            "description": "Design least-privilege roles and document how credentials are rotated.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Design least-privilege roles and document how credentials are rotated."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://docs.docker.com/get-started/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Provisioning",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Infrastructure as code",
+            "description": "Define a reproducible environment and review a plan before applying changes.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Define a reproducible environment and review a plan before applying changes."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://docs.docker.com/get-started/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Containers",
+            "description": "Build a minimal image and configure resources and health checks.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Build a minimal image and configure resources and health checks."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://docs.docker.com/get-started/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Storage and backup",
+            "description": "Select storage for an example workload and test restoring a local backup.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Select storage for an example workload and test restoring a local backup."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://docs.docker.com/get-started/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Operations",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Monitoring",
+            "description": "Define service indicators, alert thresholds and a response procedure.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Define service indicators, alert thresholds and a response procedure."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://docs.docker.com/get-started/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Cost planning",
+            "description": "Estimate resource usage and document budgets, quotas and cleanup steps.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Estimate resource usage and document budgets, quotas and cleanup steps."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://docs.docker.com/get-started/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Architecture capstone",
+            "description": "Produce and validate an infrastructure design locally with deployment and recovery runbooks.",
+            "difficulty": "Intermediate",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Produce and validate an infrastructure design locally with deployment and recovery runbooks."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://docs.docker.com/get-started/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Mobile App Developer",
+    "slug": "mobile-app-developer",
+    "career": "Mobile App Developer",
+    "difficulty": "Beginner",
+    "estimatedDuration": "5–7 months",
+    "description": "Build a mobile application with accessible screens, offline behavior and tested releases.",
+    "tags": [
+      "Mobile App Developer",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Mobile foundations",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Language basics",
+            "description": "Practice functions, types, collections and asynchronous work in your chosen mobile language.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Practice functions, types, collections and asynchronous work in your chosen mobile language."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.android.com/courses",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "UI navigation",
+            "description": "Build three accessible screens with predictable back navigation.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Build three accessible screens with predictable back navigation."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.android.com/courses",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Device layouts",
+            "description": "Adapt text, controls and content to small screens and different text sizes.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Adapt text, controls and content to small screens and different text sizes."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.android.com/courses",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "App features",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "API consumption",
+            "description": "Handle loading, connectivity failures and server validation in an app.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Handle loading, connectivity failures and server validation in an app."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.android.com/courses",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Local persistence",
+            "description": "Store a small dataset and define what happens when a network connection returns.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Store a small dataset and define what happens when a network connection returns."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.android.com/courses",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Platform permissions",
+            "description": "Request only needed device permissions and handle denial gracefully.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Request only needed device permissions and handle denial gracefully."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.android.com/courses",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Release quality",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Mobile testing",
+            "description": "Test navigation, persistence and network failures on an emulator.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Test navigation, persistence and network failures on an emulator."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.android.com/courses",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Performance and lifecycle",
+            "description": "Check startup, memory use and behavior after backgrounding the app.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Check startup, memory use and behavior after backgrounding the app."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.android.com/courses",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Mobile capstone",
+            "description": "Build and document a small offline-capable app with a reproducible local build.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Build and document a small offline-capable app with a reproducible local build."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://developer.android.com/courses",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "QA Automation Engineer",
+    "slug": "qa-automation-engineer",
+    "career": "QA Automation Engineer",
+    "difficulty": "Beginner",
+    "estimatedDuration": "3–5 months",
+    "description": "Develop a testing strategy and dependable automated checks for a web application.",
+    "tags": [
+      "QA Automation Engineer",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Testing foundations",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Risk-based testing",
+            "description": "Prioritize test cases by user impact and likelihood of failure.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Prioritize test cases by user impact and likelihood of failure."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://playwright.dev/docs/intro",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Test design",
+            "description": "Write boundary, negative and state-transition cases for a registration flow.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Write boundary, negative and state-transition cases for a registration flow."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://playwright.dev/docs/intro",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Bug reporting",
+            "description": "Create reproducible reports with expected behavior, evidence and severity.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Create reproducible reports with expected behavior, evidence and severity."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://playwright.dev/docs/intro",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Automation",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "UI automation",
+            "description": "Automate key user journeys with stable selectors and explicit assertions.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Automate key user journeys with stable selectors and explicit assertions."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://playwright.dev/docs/intro",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "API testing",
+            "description": "Verify response contracts, validation failures and authorization behavior.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Verify response contracts, validation failures and authorization behavior."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://playwright.dev/docs/intro",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Test data",
+            "description": "Create isolated fixtures and cleanup routines without using real personal data.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Create isolated fixtures and cleanup routines without using real personal data."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://playwright.dev/docs/intro",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Delivery quality",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "CI integration",
+            "description": "Run a focused regression suite and publish failures as build artifacts.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Run a focused regression suite and publish failures as build artifacts."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://playwright.dev/docs/intro",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Flaky tests",
+            "description": "Reproduce an intermittent failure and remove timing-dependent assertions.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Reproduce an intermittent failure and remove timing-dependent assertions."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://playwright.dev/docs/intro",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Quality capstone",
+            "description": "Deliver a tested sample app, coverage notes and a triage-ready test report.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Deliver a tested sample app, coverage notes and a triage-ready test report."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://playwright.dev/docs/intro",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Site Reliability Engineer",
+    "slug": "site-reliability-engineer",
+    "career": "Site Reliability Engineer",
+    "difficulty": "Advanced",
+    "estimatedDuration": "5–7 months",
+    "description": "Improve service reliability through measurement, safe delivery and practiced incident response.",
+    "tags": [
+      "Site Reliability Engineer",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Reliability foundations",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Service objectives",
+            "description": "Define indicators and an availability objective for a sample service.",
+            "difficulty": "Advanced",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Define indicators and an availability objective for a sample service."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://sre.google/books/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Systems diagnosis",
+            "description": "Trace a slow request through CPU, memory, network and storage observations.",
+            "difficulty": "Advanced",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Trace a slow request through CPU, memory, network and storage observations."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://sre.google/books/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Capacity planning",
+            "description": "Run a bounded local load test and identify the limiting resource.",
+            "difficulty": "Advanced",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Run a bounded local load test and identify the limiting resource."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://sre.google/books/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Operational engineering",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Alert design",
+            "description": "Write actionable alerts tied to user-visible failures and include runbooks.",
+            "difficulty": "Advanced",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Write actionable alerts tied to user-visible failures and include runbooks."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://sre.google/books/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Safe releases",
+            "description": "Plan canary checks, rollback triggers and deployment verification.",
+            "difficulty": "Advanced",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Plan canary checks, rollback triggers and deployment verification."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://sre.google/books/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Resilience testing",
+            "description": "Test timeouts and dependency failure in an isolated local environment.",
+            "difficulty": "Advanced",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Test timeouts and dependency failure in an isolated local environment."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://sre.google/books/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Incident practice",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Incident coordination",
+            "description": "Practice a response timeline with clear roles and communication updates.",
+            "difficulty": "Advanced",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Practice a response timeline with clear roles and communication updates."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://sre.google/books/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Post-incident review",
+            "description": "Write a factual review with contributing causes and assigned follow-up work.",
+            "difficulty": "Advanced",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Write a factual review with contributing causes and assigned follow-up work."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://sre.google/books/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Reliability capstone",
+            "description": "Improve a sample service and document objectives, measurements and failure recovery.",
+            "difficulty": "Advanced",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Improve a sample service and document objectives, measurements and failure recovery."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://sre.google/books/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "UI / UX Designer",
+    "slug": "ui-ux-designer",
+    "career": "UI / UX Designer",
+    "difficulty": "Beginner",
+    "estimatedDuration": "3–5 months",
+    "description": "Research user needs and create accessible interfaces backed by usability evidence.",
+    "tags": [
+      "UI / UX Designer",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Research",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "User interviews",
+            "description": "Prepare neutral questions and summarize patterns without exposing participant identities.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Prepare neutral questions and summarize patterns without exposing participant identities."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.w3.org/WAI/tutorials/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Information architecture",
+            "description": "Group content and test whether users can locate important tasks.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Group content and test whether users can locate important tasks."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.w3.org/WAI/tutorials/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Problem definition",
+            "description": "Define a user problem, constraints and measurable usability goals.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Define a user problem, constraints and measurable usability goals."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.w3.org/WAI/tutorials/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Interface design",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Wireframes",
+            "description": "Explore alternative flows before choosing one based on task requirements.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Explore alternative flows before choosing one based on task requirements."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.w3.org/WAI/tutorials/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Typography and layout",
+            "description": "Build a responsive hierarchy with readable type and consistent spacing.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Build a responsive hierarchy with readable type and consistent spacing."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.w3.org/WAI/tutorials/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Accessible components",
+            "description": "Document focus states, labels, errors and contrast for key controls.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Document focus states, labels, errors and contrast for key controls."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.w3.org/WAI/tutorials/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Validation",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Interactive prototype",
+            "description": "Prototype the primary task and its error and empty states.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Prototype the primary task and its error and empty states."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.w3.org/WAI/tutorials/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Usability testing",
+            "description": "Observe participants completing tasks and prioritize issues from evidence.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Observe participants completing tasks and prioritize issues from evidence."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.w3.org/WAI/tutorials/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Design case study",
+            "description": "Present the problem, iterations, findings and handoff specifications.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Present the problem, iterations, findings and handoff specifications."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.w3.org/WAI/tutorials/",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Business Analyst",
+    "slug": "business-analyst",
+    "career": "Business Analyst",
+    "difficulty": "Beginner",
+    "estimatedDuration": "3–5 months",
+    "description": "Translate business workflows into testable requirements and clear delivery decisions.",
+    "tags": [
+      "Business Analyst",
+      "Career preparation"
+    ],
+    "stages": [
+      {
+        "title": "Business discovery",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Stakeholder mapping",
+            "description": "Identify decision makers, users and conflicting goals for a sample project.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Identify decision makers, users and conflicting goals for a sample project."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Process analysis",
+            "description": "Map a workflow and quantify delays or rework using a synthetic example.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Map a workflow and quantify delays or rework using a synthetic example."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Requirements writing",
+            "description": "Write testable functional requirements with explicit assumptions.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Write testable functional requirements with explicit assumptions."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Analysis and delivery",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "SQL for analysis",
+            "description": "Validate basic business questions with joins and aggregate queries.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Validate basic business questions with joins and aggregate queries."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Acceptance criteria",
+            "description": "Turn requirements into concrete success and failure scenarios.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Turn requirements into concrete success and failure scenarios."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Prioritization",
+            "description": "Compare options using impact, effort, dependencies and delivery risk.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Compare options using impact, effort, dependencies and delivery risk."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      },
+      {
+        "title": "Communication",
+        "description": "Study the topics in order and complete each practical exercise before moving on.",
+        "topics": [
+          {
+            "title": "Reporting",
+            "description": "Create a concise dashboard specification with definitions for each measure.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Create a concise dashboard specification with definitions for each measure."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Change management",
+            "description": "Assess the effect of a changed requirement on scope, users and acceptance tests.",
+            "difficulty": "Beginner",
+            "estimatedTime": "2–4 hours",
+            "learningObjectives": [
+              "Assess the effect of a changed requirement on scope, users and acceptance tests."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          },
+          {
+            "title": "Analysis capstone",
+            "description": "Deliver a process map, prioritized backlog and acceptance plan for a sample product.",
+            "difficulty": "Beginner",
+            "estimatedTime": "4–8 hours",
+            "learningObjectives": [
+              "Deliver a process map, prioritized backlog and acceptance plan for a sample product."
+            ],
+            "resources": [
+              {
+                "label": "Further reading from the official learning guide",
+                "url": "https://www.atlassian.com/agile/project-management/user-stories",
+                "type": "documentation"
+              }
+            ],
+            "practiceType": "none"
+          }
+        ]
+      }
+    ]
+  }
+]

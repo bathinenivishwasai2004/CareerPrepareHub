@@ -3,7 +3,6 @@ import asyncHandler from '../middleware/asyncHandler.middleware.js';
 import { ApiError } from '../middleware/error.middleware.js';
 import AptitudeAttempt from '../models/aptitudeAttempt.model.js';
 import AptitudeQuestion from '../models/aptitudeQuestion.model.js';
-import User from '../models/user.model.js';
 import Submission from '../models/submission.model.js';
 import CodingQuestion from '../models/codingQuestion.model.js';
 import Progress from '../models/progress.model.js';
@@ -15,14 +14,8 @@ export const recordAptitudeAttempt = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(questionId) || typeof answer !== 'string' || !answer.trim()) {
     throw new ApiError('A valid question and answer are required', 400);
   }
-  const [question, user] = await Promise.all([
-    AptitudeQuestion.findById(questionId).select('answer options difficulty isPremium').lean(),
-    User.findById(req.user.id).select('role isPremium').lean(),
-  ]);
+  const question = await AptitudeQuestion.findById(questionId).select('answer options').lean();
   if (!question) throw new ApiError('Question not found', 404);
-  if ((question.difficulty === 'hard' || question.isPremium) && !user?.isPremium && !['paid', 'admin'].includes(user?.role)) {
-    throw new ApiError('Premium access required for this question', 403, 'PREMIUM_REQUIRED');
-  }
   if (!question.options.includes(answer)) throw new ApiError('Choose one of the provided answers', 400);
   const isCorrect = question.answer === answer;
   await AptitudeAttempt.updateOne(

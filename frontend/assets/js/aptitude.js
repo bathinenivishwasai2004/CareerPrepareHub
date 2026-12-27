@@ -198,9 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const apiQuestions = [];
 
       while (page <= totalPages) {
-        const response = await fetch(`${API_BASE_URL}/aptitude?page=${page}&limit=100`, {
-          headers: localStorage.getItem('authToken') ? { Authorization: 'Bearer ' + localStorage.getItem('authToken') } : {},
-        });
+        const response = await fetch(`${API_BASE_URL}/aptitude?page=${page}&limit=100`);
         if (!response.ok) throw new Error(`Could not load dataset (HTTP ${response.status})`);
 
         const payload = await response.json();
@@ -286,7 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!response.ok) throw new Error('Could not save your answer');
       } catch (_error) {
-        setSubmitFeedback('Could not save your answer. Please try again.', 'info');
+        setSubmitFeedback((selectedAnswer === question.answer ? 'Correct.' : 'Incorrect.') + ' Progress was not saved. Check your connection or sign in again.', 'info');
         els.submitAnswerBtn.disabled = false;
         return;
       }

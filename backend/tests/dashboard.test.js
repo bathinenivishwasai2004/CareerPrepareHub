@@ -5,7 +5,6 @@ import app from '../src/app.js';
 import { getDashboard, recordAptitudeAttempt, setCodingSolved } from '../src/controllers/dashboard.controller.js';
 import AptitudeAttempt from '../src/models/aptitudeAttempt.model.js';
 import AptitudeQuestion from '../src/models/aptitudeQuestion.model.js';
-import User from '../src/models/user.model.js';
 import Submission from '../src/models/submission.model.js';
 import CodingQuestion from '../src/models/codingQuestion.model.js';
 import Progress from '../src/models/progress.model.js';
@@ -80,9 +79,8 @@ test('dashboard counts distinct accepted coding questions and returns only the l
 
 test('a wrong aptitude retry cannot erase an earlier correct solve', async () => {
   jest.spyOn(AptitudeQuestion, 'findById').mockReturnValue(query({
-    answer: 'A', options: ['A', 'B'], difficulty: 'easy', isPremium: false,
+    answer: 'A', options: ['A', 'B'], difficulty: 'hard', isPremium: true,
   }));
-  jest.spyOn(User, 'findById').mockReturnValue(query({ role: 'free', isPremium: false }));
   const update = jest.spyOn(AptitudeAttempt, 'updateOne').mockResolvedValue({ acknowledged: true });
   const res = response();
   await recordAptitudeAttempt({ user: { id: String(userId) }, body: { questionId: String(questionId), answer: 'B' } }, res, error => { throw error; });
